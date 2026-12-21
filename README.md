@@ -10,14 +10,14 @@
 | `styles.css` | 모바일 우선 반응형 스타일 · 디자인 토큰(테마 팔레트 + 의미 토큰) · 타이틀 그룹 규칙 |
 | `app.js` | 카드 렌더(로딩 스켈레톤) · 검색/카테고리 필터 · 상세 팝업(탭 · 이전/다음 · 스와이프 · 확대 · HEX 복사 팔레트 · 출처 · 다운로드) · 출처 표 |
 | `data.js` / `assets/data.json` | 50개 메뉴·책 쪽번호·카테고리·추천 컬러 팔레트·사진 출처 (`window.KOREA_SNACK_TIME_GUIDE`) |
-| `pdf_info.js` / `pdf_info.json` | PDF 쪽수·용량·용지(US Letter)·경로 메타데이터 (7 pages · 2.9 MB · US Letter) |
+| `pdf_info.js` / `pdf_info.json` | PDF 쪽수·용량·용지(US Letter)·경로 메타데이터 (7 pages · 3.9 MB · US Letter) |
 | `assets/brand/moari-face.png` | 모아리 승인 원본 얼굴(세 귀, 눈·코·입 없음, 몸통·꼬리 제외) 투명 PNG 1656×1500 (v5) — 크림 `#FFF3DC` + 연지핑크 `#DE6D8B` 속귀, 균일한 `#3C1413` 외곽선 |
 | `assets/brand/heeheemon-face.png` | 희희몬 승인 원본 얼굴(얼굴+둥근 5뿔, 몸통·팔다리·꼬리 제외) 투명 PNG 1485×1200 (v5) — 얼굴 `#F8F0E5`, 뿔 라일락 `#C7B1D3`·민트 `#C1DDD4`, 다크브라운 `#3C1413` 외곽선 |
 | `assets/brand/brand-duo.png` | 상단 `My Korea Time` 좌측 브랜드 아이콘(모아리+희희몬 얼굴 나란히, v5 굵은 선 버전) 투명 PNG 1241×624 |
 | `assets/illustrations/01.webp`–`50.webp` | 웹용 일러스트 800×510 WebP(투명 배경, 50장) |
 | `assets/photos/01.webp`–`50.webp` | 웹용 실제 사진 800×800 WebP(50장) |
 | `assets/fonts/` | Jua · Gowun Dodum 한글/영문 서브셋 WOFF + OFL 라이선스 |
-| `downloads/Korea_Snack_Time_Color_Reference_Guide.pdf` | 인쇄용 7쪽 US Letter PDF (2.9 MB) |
+| `downloads/Korea_Snack_Time_Color_Reference_Guide.pdf` | 인쇄용 7쪽 US Letter PDF (3.9 MB) |
 
 ### 브랜드 얼굴 PNG 생성 방법 (`scripts/make_brand_faces_v2.py`, v5)
 
@@ -62,7 +62,7 @@
 ### 4. 히어로 영문 텍스트(정확히 반영)
 - `A Free Companion to Your Coloring Book` / `Korea Snack Time` / `Official Color Reference Guide` / `with moari & heeheemon`
 - 소개글 2단락: `Discover the delicious colors of Korea with moari and heeheemon! Explore 50 food and café references featuring colorful illustrations and real-life photos from the world of your coloring book.` / `Find your favorite colors, get inspired, and make every page your own.`
-- PDF 버튼 `Download Free Color Guide (PDF)` + `7 pages · 2.9 MB · US Letter` (pdf_info.js가 실제 PDF 메타로 렌더).
+- PDF 버튼 `Download Free Color Guide (PDF)` + `7 pages · 3.9 MB · US Letter` (pdf_info.js가 실제 PDF 메타로 렌더).
 
 ### 5. 검색 및 필터 UI
 - 제목 `Find Your Coloring Page` → 독립된 검색창(`Search by food name, number, or book page`) → 보기 방식(`Side by Side` / `Illustrations` / `Photos`) → 카테고리(`All` / `Street Food` / `Korean Meals` / `Snacks` / `Desserts` / `Drinks & Café`) 순서의 위계.
