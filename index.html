@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Korea Snack Time — Official Color Reference Guide</title>
+  <meta name="description" content="Explore 50 Korea Snack Time dishes and café scenes from your coloring book, with full-color illustrations, real photos, and suggested color palettes. Browse on your phone or download the full color guide PDF.">
+  <meta name="theme-color" content="#FBF3E4">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#browse">Skip to the 50 references</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Korea Snack Time guide home">
+      <span class="brand-mark" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+      <span class="brand-name">My Korea Time</span>
+    </a>
+    <span class="header-note">Free companion guide</span>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="kicker">A free companion to your coloring book</p>
+        <h1 id="page-title">
+          <span class="t-korea">Korea</span>
+          <span class="t-snack">Snack Time</span>
+        </h1>
+        <p class="subhead">Official Color Reference Guide</p>
+        <p class="byline">with moari &amp; heeheemon</p>
+        <div class="hero-desc">
+          <p class="lede">Explore 50 Korean dishes and café scenes from your coloring book, with full-color illustrations and real photos to inspire your coloring.</p>
+          <p class="lede">Browse on your phone or print the free guide to keep beside you as you color.</p>
+        </div>
+
+        <a class="download-btn" href="downloads/Korea_Snack_Time_Color_Reference_Guide.pdf" download>
+          <span class="download-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"></path>
+              <path d="m7 11 5 5 5-5"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+          </span>
+          <span class="download-text">
+            <span class="download-title">Download Color Guide (PDF)</span>
+            <span class="download-sub" id="pdf-meta">7 pages · 2.9 MB · Print at home</span>
+          </span>
+        </a>
+        <p class="download-note">US Letter · 10 dishes per page · free, no sign-up</p>
+      </div>
+
+      <div class="hero-plate" aria-hidden="true">
+        <div class="plate-mat">
+          <div class="plate-card plate-card-a">
+            <span class="plate-no">#01</span>
+            <div class="plate-pair">
+              <img src="assets/illustrations/01.webp" alt="">
+              <img class="plate-photo" src="assets/photos/01.webp" alt="">
+            </div>
+            <span class="plate-name">떡볶이</span>
+          </div>
+          <div class="plate-card plate-card-b">
+            <span class="plate-no">#39</span>
+            <div class="plate-pair">
+              <img src="assets/illustrations/39.webp" alt="">
+              <img class="plate-photo" src="assets/photos/39.webp" alt="">
+            </div>
+            <span class="plate-name">바나나우유</span>
+          </div>
+          <div class="plate-seal">
+            <strong>50</strong>
+            <span>dishes to color</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="browse" id="browse" aria-labelledby="browse-heading">
+      <h2 class="visually-hidden" id="browse-heading">Browse the 50 references</h2>
+
+      <div class="toolbar">
+        <div class="view-control" role="group" aria-label="View mode">
+          <span class="control-label">View</span>
+          <button type="button" class="view-btn" data-view="side" aria-pressed="true">Side by Side</button>
+          <button type="button" class="view-btn" data-view="ill" aria-pressed="false">Illustrations</button>
+          <button type="button" class="view-btn" data-view="photo" aria-pressed="false">Photos</button>
+        </div>
+
+        <label class="search-box" for="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="m16 16 4.5 4.5"></path>
+          </svg>
+          <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name or page" aria-label="Search by dish name, dish number, or book page">
+        </label>
+      </div>
+
+      <div class="category-filter" id="category-filter" role="group" aria-label="Filter by category"></div>
+
+      <div class="result-row">
+        <p id="result-count" aria-live="polite">Showing all 50 references</p>
+        <p class="result-tip">Tap an image to enlarge and download.</p>
+      </div>
+
+      <div id="card-grid" class="card-grid" data-view="side"></div>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p class="empty-title">No matching references</p>
+        <p id="empty-copy">Try a dish name, a dish number like “12”, or a book page like “p. 11”.</p>
+        <button type="button" id="clear-filters" class="empty-btn">Clear search &amp; filters</button>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="back-to-top" id="back-to-top" aria-label="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>
+    <span>Top</span>
+  </button>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div>
+          <p class="footer-series">My Korea Time: Bold &amp; Easy Coloring Series</p>
+          <p class="footer-desc">A companion page for <em>Korea Snack Time: Cozy Korean Food — Bold &amp; Easy Coloring Book</em>.</p>
+        </div>
+        <p class="footer-note">Free color guide · No sign-up needed</p>
+      </div>
+
+      <details class="credits" id="credits">
+        <summary>
+          <span>Photo Credits (Wikimedia Commons)</span>
+          <span class="summary-count">50 photos</span>
+          <span class="summary-chevron" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+          </span>
+        </summary>
+        <div class="credits-body">
+          <p class="credits-intro">All 50 food photographs are from Wikimedia Commons. Each photo was cropped and resized for this guide. Creator names, license names, and original file titles are listed as provided in the book project’s photo credits. File titles link to their Wikimedia Commons pages.</p>
+          <div class="credits-scroll">
+            <table class="credits-table">
+              <thead>
+                <tr>
+                  <th scope="col">No.</th>
+                  <th scope="col">Dish</th>
+                  <th scope="col">Photo by</th>
+                  <th scope="col">License</th>
+                  <th scope="col">Source file</th>
+                </tr>
+              </thead>
+              <tbody id="credits-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-labelledby="lb-title">
+    <div class="lightbox-panel" id="lightbox-panel">
+      <header class="lb-top">
+        <div class="lb-heading">
+          <p class="lb-meta">
+            <span id="lb-no" class="lb-no">#01</span>
+            <span class="lb-dot" aria-hidden="true">·</span>
+            <span id="lb-page" class="lb-page">Book p. 11</span>
+          </p>
+          <h2 id="lb-title" class="lb-title"><span id="lb-ko">떡볶이</span><span id="lb-en">Tteokbokki</span></h2>
+        </div>
+        <button type="button" class="lb-close" id="lb-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+        </button>
+      </header>
+
+      <div class="lb-tabs" role="group" aria-label="Image view">
+        <button type="button" class="lb-tab" data-lb-view="ill" aria-pressed="false">Illustration</button>
+        <button type="button" class="lb-tab" data-lb-view="photo" aria-pressed="false">Photo</button>
+        <button type="button" class="lb-tab" data-lb-view="both" aria-pressed="false">Both</button>
+      </div>
+
+      <div class="lb-stage">
+        <div class="lb-media" id="lb-media" data-view="both">
+          <figure class="lb-fig lb-fig-ill" id="lb-fig-ill">
+            <button type="button" class="lb-img-wrap lb-img-ill zoom-trigger" data-zoom="ill" aria-label="Enlarge color illustration">
+              <img id="lb-ill" src="" alt="">
+            </button>
+            <figcaption>Color Illustration</figcaption>
+          </figure>
+          <figure class="lb-fig lb-fig-photo" id="lb-fig-photo">
+            <button type="button" class="lb-img-wrap lb-img-photo zoom-trigger" data-zoom="photo" aria-label="Enlarge real photo">
+              <img id="lb-photo" src="" alt="">
+            </button>
+            <figcaption>Real Photo</figcaption>
+          </figure>
+        </div>
+
+        <nav class="lb-navbar" aria-label="Browse references">
+          <button type="button" class="lb-nav lb-prev" id="lb-prev" aria-label="Previous dish">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"></path></svg>
+            <span>Previous</span>
+          </button>
+          <span class="lb-counter" id="lb-counter" aria-live="polite">1 / 50</span>
+          <button type="button" class="lb-nav lb-next" id="lb-next" aria-label="Next dish">
+            <span>Next</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"></path></svg>
+          </button>
+        </nav>
+      </div>
+
+      <section class="lb-palette" id="lb-palette" aria-labelledby="lb-palette-title">
+        <h3 class="lb-palette-title" id="lb-palette-title">Suggested Color Palette</h3>
+        <p class="lb-palette-note">Use these colors as inspiration or create your own colorful version!</p>
+        <ul class="palette-chips" id="palette-chips"></ul>
+      </section>
+
+      <div class="lb-credit" id="lb-credit">
+        <p class="lb-credit-line">
+          <span class="lb-credit-label">Photo credit</span>
+          <span id="lb-credit-by">Popo le Chien</span>
+          <span class="lb-credit-sep" aria-hidden="true">·</span>
+          <span id="lb-credit-source">Wikimedia Commons</span>
+          <span class="lb-credit-sep" aria-hidden="true">·</span>
+          <span id="lb-credit-license">CC0</span>
+        </p>
+        <p class="lb-credit-linkrow">
+          <a id="lb-credit-link" href="https://commons.wikimedia.org/wiki/File:Tteokbokki.JPG" target="_blank" rel="noopener noreferrer">Tteokbokki.JPG</a>
+        </p>
+      </div>
+
+      <div class="lb-actions" id="lb-actions" role="group" aria-label="Download this dish">
+        <a class="lb-dl-btn" id="lb-dl-ill" href="#" download>
+          <span class="lb-dl-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"></path>
+              <path d="m7 11 5 5 5-5"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+          </span>
+          <span class="lb-dl-title">Download Illustration</span>
+        </a>
+        <a class="lb-dl-btn" id="lb-dl-photo" href="#" download>
+          <span class="lb-dl-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"></path>
+              <path d="m7 11 5 5 5-5"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+          </span>
+          <span class="lb-dl-title">Download Photo</span>
+        </a>
+        <a class="lb-pdf-link" id="lb-pdf-link" href="downloads/Korea_Snack_Time_Color_Reference_Guide.pdf" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+            <path d="M14 3v5h5"></path>
+            <path d="M12 11v6"></path>
+            <path d="m9.5 14.5 2.5 2.5 2.5-2.5"></path>
+          </svg>
+          <span class="lb-pdf-title">Download Full Guide (PDF)</span>
+          <span class="lb-pdf-meta" id="lb-pdf-meta">7 pages · 2.9 MB · US Letter</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="lb-zoom" id="lb-zoom" hidden role="dialog" aria-modal="true" aria-label="Enlarged image">
+      <button type="button" class="lb-zoom-close" id="lb-zoom-close" aria-label="Close enlarged image">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+      </button>
+      <img id="lb-zoom-img" src="" alt="">
+      <p class="lb-zoom-hint">Tap outside the image to close</p>
+    </div>
+  </dialog>
+
+  <noscript>
+    <p class="noscript">This guide uses JavaScript to show the 50-dish gallery. You can still <a href="downloads/Korea_Snack_Time_Color_Reference_Guide.pdf">download the full color guide PDF</a>.</p>
+  </noscript>
+
+  <script src="data.js"></script>
+  <script src="pdf_info.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
