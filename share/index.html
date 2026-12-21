@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Share Your Snack! — Korea Snack Time Share Card Maker</title>
+  <meta name="description" content="Turn your colored Korea Snack Time page into a share-ready card! Pick a frame, add your name, and download a PNG with #KoreaSnackTime #moari #heeheemon. 100% private in your browser.">
+  <meta name="theme-color" content="#FBF3E4">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#studio">Skip to the card maker</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="back-link" id="back-link" href="../" aria-label="Back to the Korea Snack Time Color Guide">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"></path>
+          <path d="m11 18-6-6 6-6"></path>
+        </svg>
+        <span>Back to Color Guide</span>
+      </a>
+      <div class="brand" aria-label="My Korea Time">
+        <img class="brand-duo" src="./assets/brand/brand-duo.png" alt="" width="58" height="29">
+        <span class="brand-name">My Korea Time</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="kicker">Korea Snack Time · Share Card Maker</p>
+        <h1 id="page-title" class="hero-title">
+          <span class="title-group">
+            <span class="title-line t-share">Share Your</span>
+            <span class="title-line t-snack">Snack!</span>
+          </span>
+        </h1>
+        <p class="subhead">Turn your colored page into a share-ready card!</p>
+      </div>
+      <div class="hero-side">
+        <p class="lede">You colored it — now show it off! Pick a frame, add your name, and download a ready-to-post card with <strong>#KoreaSnackTime</strong>. No sign-up, no uploads.</p>
+        <p class="privacy-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="11" rx="3"></rect>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+          </svg>
+          <span>Your artwork stays 100% private on your device.</span>
+        </p>
+      </div>
+    </section>
+
+    <div class="studio" id="studio">
+
+      <div class="studio-col col-a">
+
+        <!-- Preview -->
+        <section class="card preview-card" id="preview-card" aria-labelledby="preview-title">
+          <div class="card-head">
+            <h2 class="card-title" id="preview-title">Your share card</h2>
+            <span class="state-pill" id="preview-badge">Sample preview</span>
+          </div>
+          <div class="preview-stage">
+            <canvas id="card-canvas" width="1080" height="1080" role="img" aria-label="Sample share card preview — upload your colored page to make it yours"></canvas>
+          </div>
+          <p class="preview-note" id="preview-note">Sample preview · Upload your colored page to make it yours.</p>
+        </section>
+
+        <!-- Actions -->
+        <section class="card actions-card" id="actions-card" aria-labelledby="actions-title">
+          <h2 class="card-title" id="actions-title"><span class="step-no" aria-hidden="true">3</span> Share Your Snack!</h2>
+          <p class="actions-hint" id="actions-hint">Upload your colored page to unlock these buttons — the preview is just a sample until then.</p>
+          <div class="actions-stack">
+            <button type="button" class="action-btn action-download" id="btn-download" disabled>
+              <span class="btn-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3v12"></path>
+                  <path d="m7 11 5 5 5-5"></path>
+                  <path d="M5 20h14"></path>
+                </svg>
+              </span>
+              <span class="btn-text">
+                <span class="btn-label">Download Share Image (PNG)</span>
+                <span class="btn-sub" id="download-sub">1080 × 1080 · PNG</span>
+              </span>
+            </button>
+            <button type="button" class="action-btn action-copy" id="btn-copy" disabled>
+              <span class="btn-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="11" height="12" rx="2.5"></rect>
+                  <path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"></path>
+                </svg>
+              </span>
+              <span class="btn-text">
+                <span class="btn-label" id="btn-copy-label">Copy Caption &amp; Hashtags</span>
+                <span class="btn-sub">Caption + all hashtags in one tap</span>
+              </span>
+            </button>
+            <button type="button" class="action-btn action-share" id="btn-share" disabled>
+              <span class="btn-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="6" cy="12" r="2.6"></circle>
+                  <circle cx="17.5" cy="5.8" r="2.6"></circle>
+                  <circle cx="17.5" cy="18.2" r="2.6"></circle>
+                  <path d="m8.4 10.8 6.7-3.8"></path>
+                  <path d="m8.4 13.2 6.7 3.8"></path>
+                </svg>
+              </span>
+              <span class="btn-text">
+                <span class="btn-label">Share to SNS</span>
+                <span class="btn-sub">Opens your phone's share sheet</span>
+              </span>
+            </button>
+          </div>
+          <div class="share-tip" id="share-tip" role="status" aria-live="polite" hidden></div>
+        </section>
+
+      </div>
+
+      <div class="studio-col col-b">
+
+        <!-- Upload -->
+        <section class="card upload-card" id="upload-card" aria-labelledby="upload-title">
+          <h2 class="card-title" id="upload-title"><span class="step-no" aria-hidden="true">1</span> Upload your colored page</h2>
+          <label class="dropzone" id="dropzone" for="file-input" tabindex="0">
+            <span class="dropzone-empty" id="dropzone-empty">
+              <span class="dropzone-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 16V4"></path>
+                  <path d="m7 9 5-5 5 5"></path>
+                  <path d="M5 20h14"></path>
+                </svg>
+              </span>
+              <span class="dropzone-main">Tap to upload your colored page</span>
+              <span class="dropzone-sub">or drag &amp; drop a JPG, PNG, or WEBP photo</span>
+              <span class="dropzone-btn" aria-hidden="true">Choose Image</span>
+            </span>
+            <span class="dropzone-file" id="dropzone-file" hidden>
+              <img class="upload-thumb" id="upload-thumb" alt="" width="56" height="56">
+              <span class="upload-filetext">
+                <strong id="upload-filename">colored-page.png</strong>
+                <span id="upload-filehint">Tap to choose a different image</span>
+              </span>
+            </span>
+            <span class="dropzone-privacy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="10" width="16" height="11" rx="3"></rect>
+                <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+              </svg>
+              Your artwork stays 100% private on your device.
+            </span>
+            <input class="visually-hidden" id="file-input" type="file" accept="image/*" tabindex="-1">
+          </label>
+          <p class="field-error" id="upload-error" role="alert" hidden></p>
+        </section>
+
+        <!-- Options -->
+        <section class="card options-card" id="options-card" aria-labelledby="options-title">
+          <h2 class="card-title" id="options-title"><span class="step-no" aria-hidden="true">2</span> Style your card</h2>
+
+          <div class="field-group">
+            <p class="field-label" id="theme-label">Frame theme</p>
+            <div class="theme-grid" role="group" aria-labelledby="theme-label">
+              <button type="button" class="theme-btn" data-theme="cream" aria-pressed="true">
+                <span class="swatch sw-cream" aria-hidden="true"></span>
+                <span class="opt-name">Cream Polaroid</span>
+                <span class="opt-sub">Warm paper &amp; brown line</span>
+              </button>
+              <button type="button" class="theme-btn" data-theme="coral" aria-pressed="false">
+                <span class="swatch sw-coral" aria-hidden="true"></span>
+                <span class="opt-name">Coral Picnic</span>
+                <span class="opt-sub">Gochujang red &amp; yellow</span>
+              </button>
+              <button type="button" class="theme-btn" data-theme="night" aria-pressed="false">
+                <span class="swatch sw-night" aria-hidden="true"></span>
+                <span class="opt-name">Cozy Night Market</span>
+                <span class="opt-sub">Espresso brown &amp; gold</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <p class="field-label" id="ratio-label">Card size</p>
+            <div class="ratio-grid" role="group" aria-labelledby="ratio-label">
+              <button type="button" class="ratio-btn" data-ratio="1:1" aria-pressed="true">
+                <span class="ratio-big">1:1</span>
+                <span class="ratio-name">Square</span>
+                <span class="ratio-sub">1080 × 1080 · Feed</span>
+              </button>
+              <button type="button" class="ratio-btn" data-ratio="4:5" aria-pressed="false">
+                <span class="ratio-big">4:5</span>
+                <span class="ratio-name">Portrait</span>
+                <span class="ratio-sub">1080 × 1350 · Recommended</span>
+              </button>
+              <button type="button" class="ratio-btn" data-ratio="9:16" aria-pressed="false">
+                <span class="ratio-big">9:16</span>
+                <span class="ratio-name">Story</span>
+                <span class="ratio-sub">1080 × 1920 · Story &amp; TikTok</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <p class="field-label">Finishing touches <span class="opt-tag">Optional</span></p>
+
+            <label class="field-label-sm" for="food-select">Which page did you color?</label>
+            <div class="select-wrap">
+              <select id="food-select" autocomplete="off">
+                <option value="">No badge — just my art</option>
+              </select>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </div>
+            <p class="field-help">Selecting a page adds a cute badge like “#01 떡볶이 · Tteokbokki”.</p>
+
+            <label class="field-label-sm" for="artist-input">Your name or @handle</label>
+            <input id="artist-input" class="text-input" type="text" maxlength="28" placeholder="@yourname" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="artist-help">
+            <p class="field-help" id="artist-help">Shown on your card as “Colored by @yourname”.</p>
+
+            <label class="switch-row" for="hashtag-toggle">
+              <span class="switch-copy">
+                <span class="switch-title">Hashtag stamp on card</span>
+                <span class="switch-sub">#KoreaSnackTime  #moari  #heeheemon</span>
+              </span>
+              <input type="checkbox" id="hashtag-toggle" role="switch" checked>
+              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Caption -->
+        <section class="card caption-card" id="caption-card" aria-labelledby="caption-title">
+          <div class="card-head">
+            <h2 class="card-title" id="caption-title">Your caption</h2>
+            <span class="state-pill state-pill--soft">Ready to paste</span>
+          </div>
+          <textarea id="caption-preview" class="caption-box" readonly rows="5" aria-label="Caption and hashtags to copy"></textarea>
+          <p class="field-help">This caption updates when you pick a page or add your name. The hashtags are included.</p>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <figure class="footer-brand">
+        <img src="./assets/brand/brand-duo.png" alt="moari and heeheemon faces" width="76" height="38">
+        <figcaption>
+          <span class="footer-name">My Korea Time</span>
+          <span class="footer-series">Bold &amp; Easy Coloring Series</span>
+        </figcaption>
+      </figure>
+      <p class="footer-follow">Follow Their Adventures!</p>
+      <nav class="footer-insta" aria-label="Instagram">
+        <a class="insta-pill" href="https://www.instagram.com/moaristory/" target="_blank" rel="noopener noreferrer" aria-label="moari on Instagram — @moaristory">
+          <img src="./assets/brand/moari-face.png" alt="" width="24" height="22">
+          <span class="insta-name">moari</span>
+          <span class="insta-handle">@moaristory</span>
+        </a>
+        <a class="insta-pill" href="https://www.instagram.com/heeheemonstory/" target="_blank" rel="noopener noreferrer" aria-label="heeheemon on Instagram — @heeheemonstory">
+          <img src="./assets/brand/heeheemon-face.png" alt="" width="27" height="22">
+          <span class="insta-name">heeheemon</span>
+          <span class="insta-handle">@heeheemonstory</span>
+        </a>
+      </nav>
+      <p class="footer-copy">© HANNA SONG · 2026 ART IP STUDIO</p>
+      <p class="footer-note">Korea Snack Time · Share Your Snack! — a free companion to the coloring book. Everything runs in your browser; nothing is uploaded.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p class="noscript">This share card maker needs JavaScript to draw your card in the browser. No image is ever uploaded.</p>
+  </noscript>
+
+  <script src="./assets/data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
