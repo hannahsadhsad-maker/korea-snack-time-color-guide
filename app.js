@@ -27,7 +27,7 @@
   const pdfInfo = window.KOREA_SNACK_TIME_GUIDE_PDF;
   const pdfMeta = $('#pdf-meta');
   if (pdfMeta && pdfInfo) {
-    pdfMeta.textContent = `${pdfInfo.pages} pages · ${pdfInfo.size_mb} MB · Print at home`;
+    pdfMeta.textContent = `${pdfInfo.pages} pages · ${pdfInfo.size_mb} MB · ${pdfInfo.paper || 'US Letter'}`;
     const btn = $('.download-btn');
     if (btn && pdfInfo.href) btn.setAttribute('href', pdfInfo.href);
   }
@@ -74,23 +74,34 @@
           <button type="button" class="media-btn" data-id="${it.id}" data-mode="ill" aria-label="#${it.id} ${esc(it.ko)} ${esc(it.en)} color illustration — enlarge and download">
             <span class="media-frame">
               <img src="${esc(it.ill)}" alt="${esc(it.ko)} ${esc(it.en)} color illustration" width="800" height="510" loading="${loading}" decoding="async">
-              <span class="media-dl-badge" aria-hidden="true">${DL_ICON}</span>
             </span>
           </button>
-          <figcaption><span class="cap-title">Illustration</span></figcaption>
+          <figcaption><span class="cap-title">Illustration</span><span class="cap-dl" aria-hidden="true">${DL_ICON}</span></figcaption>
         </figure>
         <figure class="media-tile media-photo">
           <button type="button" class="media-btn" data-id="${it.id}" data-mode="photo" aria-label="#${it.id} ${esc(it.ko)} ${esc(it.en)} real photo — enlarge and download">
             <span class="media-frame">
               <img src="${esc(it.photo)}" alt="${esc(it.ko)} ${esc(it.en)} real photo" width="800" height="800" loading="${loading}" decoding="async">
-              <span class="media-dl-badge" aria-hidden="true">${DL_ICON}</span>
             </span>
           </button>
-          <figcaption><span class="cap-title">Real Photo</span></figcaption>
+          <figcaption><span class="cap-title">Real Photo</span><span class="cap-dl" aria-hidden="true">${DL_ICON}</span></figcaption>
         </figure>
       </div>`;
     grid.appendChild(card);
     cardById.set(it.id, card);
+
+    // simple loading state: skeleton shimmer until each image arrives
+    $$('.media-frame img', card).forEach((img) => {
+      const frame = img.closest('.media-frame');
+      const done = () => frame.classList.remove('is-loading');
+      if (img.complete && img.naturalWidth > 0) {
+        done();
+      } else {
+        frame.classList.add('is-loading');
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+      }
+    });
   });
 
   // ---------- view toggle ----------
@@ -126,8 +137,8 @@
   // ---------- search + filter ----------
   const searchInput = $('#search');
   const countEl = $('#result-count');
+  const tipEl = $('#result-tip');
   const emptyState = $('#empty-state');
-  const emptyCopy = $('#empty-copy');
   const clearBtn = $('#clear-filters');
 
   function normalize(s) {
@@ -175,26 +186,20 @@
     });
 
     const n = state.filtered.length;
-    const isFiltered = state.category !== 'all' || raw !== '';
-    if (!isFiltered) {
-      countEl.textContent = `Showing all ${ITEMS.length} references`;
-    } else if (n === 0) {
-      countEl.textContent = 'No matching references';
+    const none = n === 0;
+
+    if (none) {
+      // show the empty message once (inside the empty state) — no duplicate
+      countEl.hidden = true;
+      tipEl.hidden = true;
     } else {
-      countEl.textContent = `Showing ${n} of ${ITEMS.length} references`;
+      countEl.hidden = false;
+      tipEl.hidden = false;
+      countEl.textContent = `Showing ${n} references`;
     }
 
-    const none = n === 0;
     emptyState.hidden = !none;
     grid.hidden = none;
-    if (none) {
-      if (raw) {
-        const where = state.category !== 'all' ? ` in ${categoryLabel(state.category)}` : '';
-        emptyCopy.textContent = `No references match “${raw}”${where}. Try a dish name, a dish number like “12”, or a book page like “p. 11”.`;
-      } else {
-        emptyCopy.textContent = 'No references in this category. Choose “All” to see every dish.';
-      }
-    }
 
     if (lightbox.open) {
       if (state.filtered.length === 0) {
@@ -240,6 +245,10 @@
   const lbDlIll = $('#lb-dl-ill');
   const lbDlPhoto = $('#lb-dl-photo');
   const paletteChips = $('#palette-chips');
+  const paletteReadout = $('#palette-readout');
+  const paletteReadoutDot = $('#palette-readout-dot');
+  const paletteReadoutHex = $('#palette-readout-hex');
+  const paletteReadoutMsg = $('#palette-readout-msg');
   const lbZoom = $('#lb-zoom');
   const lbZoomImg = $('#lb-zoom-img');
   const lbZoomClose = $('#lb-zoom-close');
@@ -248,6 +257,7 @@
   let lastZoomTrigger = null;
   let lbView = 'both';
   let scrollLockY = 0;
+  let copyTimer = null;
 
   function setLightboxView(view) {
     lbView = (view === 'ill' || view === 'photo' || view === 'both') ? view : 'both';
@@ -259,7 +269,7 @@
     const showPhoto = lbView === 'photo' || lbView === 'both';
     lbDlIll.hidden = !showIll;
     lbDlPhoto.hidden = !showPhoto;
-    // The photo credit is shown only in Photo / Both view.
+    // The photo credit is shown only in Photos / Side by Side view.
     lbCredit.hidden = !showPhoto;
   }
 
@@ -267,15 +277,63 @@
     tab.addEventListener('click', () => setLightboxView(tab.dataset.lbView));
   });
 
+  // ---------- palindrome palette: tap a chip to show + copy its HEX ----------
+  function resetPaletteReadout() {
+    if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
+    paletteReadout.hidden = true;
+    paletteReadoutMsg.textContent = '';
+    $$('.palette-chip', paletteChips).forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* fall through to legacy copy */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function selectPaletteChip(hex, btn) {
+    $$('.palette-chip', paletteChips).forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    paletteReadoutDot.style.backgroundColor = hex;
+    paletteReadoutHex.textContent = hex;
+    paletteReadout.hidden = false;
+    copyText(hex).then((ok) => {
+      paletteReadoutMsg.textContent = ok ? 'Copied!' : 'Selected';
+      if (copyTimer) clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { paletteReadoutMsg.textContent = ''; copyTimer = null; }, 2000);
+    });
+  }
+
   function renderPalette(it) {
     paletteChips.innerHTML = '';
+    resetPaletteReadout();
     (it.palette || []).forEach((hex) => {
       const li = document.createElement('li');
-      li.className = 'palette-chip';
-      li.style.backgroundColor = hex;
-      li.title = hex;
-      li.setAttribute('role', 'img');
-      li.setAttribute('aria-label', `Suggested color ${hex}`);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'palette-chip';
+      btn.style.backgroundColor = hex;
+      btn.title = hex;
+      btn.setAttribute('aria-label', `Suggested color ${hex} — tap to copy the HEX code`);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', () => selectPaletteChip(hex, btn));
+      li.appendChild(btn);
       paletteChips.appendChild(li);
     });
   }
