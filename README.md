@@ -11,20 +11,37 @@
 | `app.js` | 카드 렌더(로딩 스켈레톤) · 검색/카테고리 필터 · 상세 팝업(탭 · 이전/다음 · 스와이프 · 확대 · HEX 복사 팔레트 · 출처 · 다운로드) · 출처 표 |
 | `data.js` / `assets/data.json` | 50개 메뉴·책 쪽번호·카테고리·추천 컬러 팔레트·사진 출처 (`window.KOREA_SNACK_TIME_GUIDE`) |
 | `pdf_info.js` / `pdf_info.json` | PDF 쪽수·용량·용지(US Letter)·경로 메타데이터 (7 pages · 2.9 MB · US Letter) |
-| `assets/brand/moari-face.png` | 모아리 승인 원본 얼굴(세 귀, 눈·코·입 없음, 몸통·꼬리 제외) 투명 PNG — 크림 + 연지핑크 `#DE6D8B` 속귀 |
-| `assets/brand/heeheemon-face.png` | 희희몬 승인 원본 얼굴(얼굴+둥근 5뿔, 몸통·팔다리·꼬리 제외) 투명 PNG — 크림·라일락·민트, 다크브라운 `#3C1413` 외곽선 |
-| `assets/brand/brand-duo.png` | 상단 `My Korea Time` 좌측 브랜드 아이콘(모아리+희희몬 얼굴 나란히) 투명 PNG |
+| `assets/brand/moari-face.png` | 모아리 승인 원본 얼굴(세 귀, 눈·코·입 없음, 몸통·꼬리 제외) 투명 PNG 1656×1500 (v5) — 크림 `#FFF3DC` + 연지핑크 `#DE6D8B` 속귀, 균일한 `#3C1413` 외곽선 |
+| `assets/brand/heeheemon-face.png` | 희희몬 승인 원본 얼굴(얼굴+둥근 5뿔, 몸통·팔다리·꼬리 제외) 투명 PNG 1485×1200 (v5) — 얼굴 `#F8F0E5`, 뿔 라일락 `#C7B1D3`·민트 `#C1DDD4`, 다크브라운 `#3C1413` 외곽선 |
+| `assets/brand/brand-duo.png` | 상단 `My Korea Time` 좌측 브랜드 아이콘(모아리+희희몬 얼굴 나란히, v5 굵은 선 버전) 투명 PNG 1241×624 |
 | `assets/illustrations/01.webp`–`50.webp` | 웹용 일러스트 800×510 WebP(투명 배경, 50장) |
 | `assets/photos/01.webp`–`50.webp` | 웹용 실제 사진 800×800 WebP(50장) |
 | `assets/fonts/` | Jua · Gowun Dodum 한글/영문 서브셋 WOFF + OFL 라이선스 |
 | `downloads/Korea_Snack_Time_Color_Reference_Guide.pdf` | 인쇄용 7쪽 US Letter PDF (2.9 MB) |
 
-### 브랜드 얼굴 PNG 생성 방법 (`scripts/make_brand_faces.py`)
+### 브랜드 얼굴 PNG 생성 방법 (`scripts/make_brand_faces_v2.py`, v5)
 
-- **AI 재생성 없음**: 최종 승인된 컬러링북 앞부속 `pages/front/front-03-intro.png`의 모아리·희희몬 초상(승인 v3 귀·뿔 라인)을 그대로 잘라 사용합니다.
-- 목(몸통 연결부) 아래를 지워 **얼굴+귀/뿔만** 남기고, 열린 턱선은 곡선으로 닫았습니다. 속귀/뿔 안쪽 영역은 승인 라인의 닫힌 영역을 그대로 채웠습니다.
+- **AI 재생성 없음**: 승인된 원본 라인아트를 그대로 사용합니다 — 모아리는 `make_frontmatter.py`가 `front-03-intro`에 쓰는 golden portrait(`portrait-moari.png` + 승인 귀 구조 `_master_ears`/`_portrait_ears_v3`)를 **4배(4096px)**, 희희몬은 `portrait-heeheemon.png`(1024)를 4배 LANCZOS 업스케일.
+- 4096px 격자에서 승인된 턱선(Bezier, 턱 끝의 안쪽 선에서 이어지는 접선 연속 곡선)으로 얼굴 내부를 분리하고, **유클리드 거리변환(`cv2.distanceTransform`)** 으로 얼굴+귀/뿔 바깥을 감싸 **균일한 굵기(논리 9px, 브랜드 듀오는 21px)의 둥근 외곽선**을 만듭니다(끊김·계단 없음).
+- 속귀/뿔 안쪽 영역은 승인 라인의 닫힌 영역을 그대로 채우고, 희희몬 눈처럼 거리변환이 닿지 않는 내부 잉크 섬은 원본 그레이스케일 안티앨리어싱 알파로 채웁니다.
+- 최종 출력은 거리필드를 출력 해상도에서 면적평균 후 서브픽셀 커버리지로 알파를 계산해(린징·계단 없음) 투명 PNG로 저장합니다.
 - 채색: 모아리 얼굴·귀 크림 `#FFF3DC` + 속귀 연지핑크 `#DE6D8B` / 희희몬 얼굴 `#F8F0E5` + 뿔 라일락 `#C7B1D3`·민트 `#C1DDD4`(꼭대기 뿔 좌우 분할, 오른쪽 뿔 민트) / 외곽선 다크브라운 `#3C1413`.
-- 실행: `python3 kdp-kfood-coloring-book/scripts/make_brand_faces.py`
+- 실행: `python3 kdp-kfood-coloring-book/scripts/make_brand_faces_v2.py` (이전 `make_brand_faces.py`는 v4 기록용으로 남김)
+
+## v6 수정 요약 (2026-12-22, 승인 대기 · 아직 push 안 함)
+
+- **배지 글꼴 튐 수정**: 히어로 배지 `50 Food & Café References` → `50 Food & Cafe References` (Jua에 `é` 글리프가 없어 시스템 폴백으로 튀던 문제 해결). Jua가 적용된 다른 문자열도 전수 확인 — 영문 본문(`café`)과 카테고리 칩(`Drinks & Café`)의 지정 문구는 그대로 유지.
+- **하단 인스타 카드 캐릭터 확대·균형**: `styles.css`의 `--insta-face-h: clamp(108px, calc(34.7px + 22.9vw), 152px)`(320px 108px → 390px 124px → 512px 이상 152px)와 `--insta-heeheemon-scale: 0.84`로 모아리·희희몬을 키우고 시각적 크기를 맞춤. 390px 기준 모아리 124px · 희희몬 104px(구 104px · 72px), 실제 잉크 영역 131×118px vs 117×92px. 카드 패딩 `10px 8px 14px`(760px~ `16px 14px 18px`), `min-height` 198px(760px~ 240px), 얼굴 박스 아래 여백 4px. 두 카드의 높이·너비 동일 유지, 320/360/390px에서 잘림 없음.
+- **카피라이트 대문자**: `© Hanna Song · 2026 ART IP STUDIO` → `© HANNA SONG · 2026 ART IP STUDIO`.
+- **스틸컷**: `verification/qr_guide_v5_preview/` — `mobile_top_v6.png`, `mobile_footer_v6.png` (390×844 @2x). 생성 스크립트: `scripts/qr_guide_build/preview_v6.py`.
+- 아래 v4·v5 요약의 배지·카피라이트·인스타 얼굴 크기 내용은 이 v6로 대체됨.
+
+## v5 수정 요약 (2026-12-22, 승인 대기 · 아직 push 안 함)
+
+- **브랜드 얼굴 PNG 재제작(매끈한 선)**: `moari-face.png`·`heeheemon-face.png`·`brand-duo.png`를 4배 슈퍼샘플링 + 유클리드 거리변환 외곽선으로 다시 제작(v4의 저해상도 임계값·팽창 방식 폐기). v4와 같은 비율·형태·색, 같은 머리/높이 비율(모아리 0.5797, 희희몬 0.7598) 유지 — CSS 크기 변경 없음.
+- **하단 인스타 카드 아이콘 삭제**: `index.html`의 `.insta-handle` 안 인라인 인스타그램 `<svg>` 2개 삭제(`moari` 아래 바로 `@moaristory`, `heeheemon` 아래 바로 `@heeheemonstory`). `styles.css`의 `.insta-handle svg` 규칙 제거.
+- **스틸컷**: `verification/qr_guide_v5_preview/` — `brand_faces_x4_still.png`(투명 PNG를 `#DE6D8B`/`#4B5536` 배경 위에 얹은 확대 비교 시트), `mobile_footer_v5.png`, `mobile_top_v5.png` (390×844 @2x).
+- 생성 스크립트: `scripts/qr_guide_build/preview_v5.py` (로컬 서버에서 캡처, 원격 배포 없음).
 
 ## v4 최종 수정 요약 (2026-12-22, #9270)
 
@@ -68,8 +85,8 @@
 ### 8. 하단 브랜드 · 인스타그램
 - 슬로건 `Color Korea’s Stories,` (줄바꿈) `Double the Joy.` + 장식 `☆ ♡ ☆` → 제목 `Follow Their Adventures!`
 - 동일 크기·높이의 카드형 버튼 2개(모바일에서도 가로 나란히):
-  - moari: 배경 `#DE6D8B`, 모아리 얼굴 PNG, `moari` + 인스타 아이콘 + `@moaristory` → `https://www.instagram.com/moaristory/` (`target="_blank" rel="noopener noreferrer"`)
-  - heeheemon: 배경 `#4B5536`, 희희몬 얼굴 PNG, `heeheemon` + 인스타 아이콘 + `@heeheemonstory` → `https://www.instagram.com/heeheemonstory/`
+  - moari: 배경 `#DE6D8B`, 모아리 얼굴 PNG, `moari` + `@moaristory`(v5: 인스타 아이콘 없음) → `https://www.instagram.com/moaristory/` (`target="_blank" rel="noopener noreferrer"`)
+  - heeheemon: 배경 `#4B5536`, 희희몬 얼굴 PNG, `heeheemon` + `@heeheemonstory`(v5: 인스타 아이콘 없음) → `https://www.instagram.com/heeheemonstory/`
 - 얼굴 PNG는 실제 머리 원 지름이 같아 보이도록 높이를 보정(모아리 104px / 희희몬 72px → 머리 약 56px 동일). 두 카드 모두 전체 영역이 링크.
 
 ### 9. 시리즈명 · 카피라이트

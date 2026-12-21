@@ -936,6 +936,11 @@ a {
 }
 
 .insta-grid {
+  /* v6: faces enlarged so both fill the card top; moari leads, heeheemon scaled to look
+     about the same visual size (its head circle is 0.783 of the canvas vs moari 0.539).
+     Scales with viewport: 108px @320 → 124px @390, capped at 152px on wider screens. */
+  --insta-face-h: clamp(108px, calc(34.7px + 22.9vw), 152px);
+  --insta-heeheemon-scale: 0.84;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -949,8 +954,8 @@ a {
   align-items: center;
   justify-content: flex-start;
   gap: 2px;
-  min-height: 196px;
-  padding: 14px 10px 16px;
+  min-height: 198px;
+  padding: 10px 8px 14px;
   border-radius: 22px;
   text-decoration: none;
   transition: transform 0.15s ease;
@@ -971,17 +976,17 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 104px;
+  height: var(--insta-face-h);
   width: 100%;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 .insta-face {
   display: block;
   width: auto;
 }
-/* head circles matched visually: 104·0.539 = 72·0.783 ≈ 56 px */
-.insta-face-moari { height: 104px; }
-.insta-face-heeheemon { height: 72px; }
+/* v6 sizes: moari 124px · heeheemon 104px @390 (was 104 · 72) */
+.insta-face-moari { height: var(--insta-face-h); }
+.insta-face-heeheemon { height: calc(var(--insta-face-h) * var(--insta-heeheemon-scale)); }
 
 .insta-name {
   font-family: var(--font-display);
@@ -996,11 +1001,6 @@ a {
   line-height: 1.3;
   opacity: 0.94;
 }
-.insta-handle svg {
-  width: 16px;
-  height: 16px;
-}
-
 .footer-meta {
   text-align: center;
   margin-top: 24px;
@@ -1688,14 +1688,12 @@ a {
     font-size: 2rem;
   }
   .insta-card {
-    min-height: 220px;
-    padding: 18px 14px 18px;
+    min-height: 240px;
+    padding: 16px 14px 18px;
   }
   .insta-face-box {
-    height: 124px;
+    margin-bottom: 4px;
   }
-  .insta-face-moari { height: 124px; }
-  .insta-face-heeheemon { height: 86px; }
   .insta-name {
     font-size: 1.55rem;
   }
