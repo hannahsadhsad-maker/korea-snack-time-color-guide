@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Share Your Snack! — Korea Snack Time Share Card Maker</title>
-  <meta name="description" content="Turn your colored Korea Snack Time page into a share-ready card! Pick a frame, add your name, and download a PNG with #KoreaSnackTime #moari #heeheemon. 100% private in your browser.">
+  <meta name="description" content="Turn your colored Korea Snack Time page into a share-ready card! Pick a Pocha Night or K-Tray frame, edit your photo, add stickers, and download a PNG with #KoreaSnackTime #moari #heeheemon. 100% private in your browser.">
   <meta name="theme-color" content="#FBF3E4">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
@@ -31,86 +31,222 @@
 
   <main id="top">
     <section class="hero" aria-labelledby="page-title">
-      <div class="hero-copy">
-        <p class="kicker">Korea Snack Time · Share Card Maker</p>
-        <h1 id="page-title" class="hero-title">
-          <span class="title-group">
-            <span class="title-line t-share">Share Your</span>
-            <span class="title-line t-snack">Snack!</span>
-          </span>
-        </h1>
-        <p class="subhead">Turn your colored page into a share-ready card!</p>
-      </div>
-      <div class="hero-side">
-        <p class="lede">You colored it — now show it off! Pick a frame, add your name, and download a ready-to-post card with <strong>#KoreaSnackTime</strong>. No sign-up, no uploads.</p>
-        <p class="privacy-pill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="10" width="16" height="11" rx="3"></rect>
-            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
-          </svg>
-          <span>Your artwork stays 100% private on your device.</span>
-        </p>
-      </div>
+      <p class="kicker">Korea Snack Time · Share Card Studio</p>
+      <h1 id="page-title" class="hero-title">
+        <span class="title-line t-share">Share Your</span>
+        <span class="title-line t-snack">Snack!</span>
+      </h1>
+      <p class="lede">Frame your colored page like a snack-stall masterpiece. Pick a photo frame, edit your photo, pop on stickers, and save a ready-to-post card.</p>
+      <ul class="hero-chips" aria-label="Highlights">
+        <li><span class="chip-dot chip-coral" aria-hidden="true"></span>2 photo frames</li>
+        <li><span class="chip-dot chip-teal" aria-hidden="true"></span>3 sizes · PNG 1080px</li>
+        <li><span class="chip-dot chip-yellow" aria-hidden="true"></span>100% on your device</li>
+      </ul>
     </section>
 
     <div class="studio" id="studio">
 
       <div class="studio-col col-a">
 
-        <!-- Preview -->
+        <!-- Preview + editor -->
         <section class="card preview-card" id="preview-card" aria-labelledby="preview-title">
           <div class="card-head">
             <h2 class="card-title" id="preview-title">Your share card</h2>
-            <span class="state-pill" id="preview-badge">Sample preview</span>
+            <span class="state-pill" id="preview-badge">Frame preview</span>
           </div>
+
           <div class="preview-stage">
-            <canvas id="card-canvas" width="1080" height="1080" role="img" aria-label="Sample share card preview — upload your colored page to make it yours"></canvas>
+            <canvas id="card-canvas" width="1080" height="1350" role="img" aria-label="Share card preview"></canvas>
           </div>
-          <p class="preview-note" id="preview-note">Sample preview · Upload your colored page to make it yours.</p>
+          <p class="preview-hint" id="canvas-hint">Drag on the card to move your photo. Tap a sticker to select it.</p>
+
+          <div class="ratio-row" role="group" aria-label="Card size">
+            <button type="button" class="ratio-btn" data-ratio="4:5" aria-pressed="true">
+              <span class="ratio-big">4:5</span>
+              <span class="ratio-copy"><span class="ratio-name">Portrait</span><span class="ratio-sub">1080 × 1350</span></span>
+            </button>
+            <button type="button" class="ratio-btn" data-ratio="1:1" aria-pressed="false">
+              <span class="ratio-big">1:1</span>
+              <span class="ratio-copy"><span class="ratio-name">Square</span><span class="ratio-sub">1080 × 1080</span></span>
+            </button>
+            <button type="button" class="ratio-btn" data-ratio="9:16" aria-pressed="false">
+              <span class="ratio-big">9:16</span>
+              <span class="ratio-copy"><span class="ratio-name">Story</span><span class="ratio-sub">1080 × 1920</span></span>
+            </button>
+          </div>
+
+          <!-- Photo editor -->
+          <div class="edit-panel" id="edit-panel">
+            <div class="edit-head">
+              <h3 class="sub-title">Photo editor</h3>
+              <span class="edit-state" id="photo-state">Add a photo to start editing</span>
+            </div>
+
+            <div class="edit-group">
+              <div class="edit-label-row">
+                <label class="edit-label" for="zoom-range">Zoom</label>
+                <output class="edit-value" id="zoom-value" for="zoom-range">100%</output>
+              </div>
+              <div class="slider-row">
+                <button type="button" class="icon-btn photo-ctl" id="zoom-out" aria-label="Zoom out" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+                </button>
+                <input class="range photo-ctl" id="zoom-range" type="range" min="100" max="300" step="1" value="100" aria-label="Zoom level" disabled>
+                <button type="button" class="icon-btn photo-ctl" id="zoom-in" aria-label="Zoom in" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="edit-row-2">
+              <div class="edit-group">
+                <span class="edit-label" id="crop-label">Crop</span>
+                <div class="seg" role="group" aria-labelledby="crop-label">
+                  <button type="button" class="seg-btn photo-ctl" id="mode-fill" data-mode="fill" aria-pressed="true" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 4v16M4 8h16"></path></svg>
+                    <span>Fill</span>
+                  </button>
+                  <button type="button" class="seg-btn photo-ctl" id="mode-fit" data-mode="fit" aria-pressed="false" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"></rect><path d="M9 10h6v4H9z"></path></svg>
+                    <span>Fit</span>
+                  </button>
+                </div>
+              </div>
+              <div class="edit-group">
+                <span class="edit-label">Rotate</span>
+                <div class="seg" role="group" aria-label="Rotate photo">
+                  <button type="button" class="seg-btn photo-ctl" id="rot-left" aria-label="Rotate 90 degrees left" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h9a5 5 0 1 1 0 10H8"></path><path d="m8 5-4 4 4 4"></path></svg>
+                    <span>90°</span>
+                  </button>
+                  <button type="button" class="seg-btn photo-ctl" id="rot-right" aria-label="Rotate 90 degrees right" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 9h-9a5 5 0 1 0 0 10h5"></path><path d="m16 5 4 4-4 4"></path></svg>
+                    <span>90°</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="edit-group">
+              <div class="edit-label-row">
+                <label class="edit-label" for="tilt-range">Fine tilt</label>
+                <output class="edit-value" id="tilt-value" for="tilt-range">0°</output>
+              </div>
+              <div class="slider-row">
+                <span class="slider-end" aria-hidden="true">−20°</span>
+                <input class="range photo-ctl" id="tilt-range" type="range" min="-20" max="20" step="1" value="0" aria-label="Fine tilt angle" disabled>
+                <span class="slider-end" aria-hidden="true">+20°</span>
+              </div>
+            </div>
+
+            <div class="edit-group">
+              <span class="edit-label">Pan</span>
+              <div class="pan-row">
+                <div class="pan-pad" role="group" aria-label="Move photo">
+                  <button type="button" class="icon-btn pan-btn photo-ctl" id="pan-up" aria-label="Move photo up" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"></path></svg>
+                  </button>
+                  <button type="button" class="icon-btn pan-btn photo-ctl" id="pan-left" aria-label="Move photo left" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"></path></svg>
+                  </button>
+                  <button type="button" class="icon-btn pan-btn pan-center photo-ctl" id="pan-center" aria-label="Center photo" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
+                  </button>
+                  <button type="button" class="icon-btn pan-btn photo-ctl" id="pan-right" aria-label="Move photo right" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"></path></svg>
+                  </button>
+                  <button type="button" class="icon-btn pan-btn photo-ctl" id="pan-down" aria-label="Move photo down" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6"></path></svg>
+                  </button>
+                </div>
+                <button type="button" class="reset-btn photo-ctl" id="photo-reset" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"></path><path d="M20 12a8 8 0 1 1-2.3-5.6L20 10"></path></svg>
+                  <span>Reset edit</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selected sticker toolbar -->
+          <div class="sticker-toolbar" id="sticker-toolbar" hidden>
+            <div class="sticker-toolbar-head">
+              <img class="sticker-sel-thumb" id="sel-sticker-thumb" alt="" width="40" height="40">
+              <strong class="sticker-sel-name" id="sel-sticker-name">Sticker</strong>
+              <button type="button" class="icon-btn danger" id="sticker-delete" aria-label="Delete selected sticker">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+                <span>Delete</span>
+              </button>
+            </div>
+            <div class="toolbar-grid">
+              <div class="edit-group">
+                <div class="edit-label-row">
+                  <label class="edit-label" for="sticker-size">Size</label>
+                  <output class="edit-value" id="sticker-size-value" for="sticker-size">20%</output>
+                </div>
+                <input class="range" id="sticker-size" type="range" min="5" max="60" step="1" value="20">
+              </div>
+              <div class="edit-group">
+                <div class="edit-label-row">
+                  <label class="edit-label" for="sticker-rotate">Rotate</label>
+                  <output class="edit-value" id="sticker-rotate-value" for="sticker-rotate">0°</output>
+                </div>
+                <input class="range" id="sticker-rotate" type="range" min="-180" max="180" step="1" value="0">
+              </div>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="mini-btn" id="sticker-back">Send back</button>
+              <button type="button" class="mini-btn" id="sticker-front">Bring to front</button>
+              <button type="button" class="mini-btn" id="sticker-deselect">Deselect</button>
+            </div>
+          </div>
+
+          <p class="preview-note" id="preview-note">Preview matches your download exactly — 1080px wide PNG.</p>
         </section>
 
         <!-- Actions -->
         <section class="card actions-card" id="actions-card" aria-labelledby="actions-title">
-          <h2 class="card-title" id="actions-title"><span class="step-no" aria-hidden="true">3</span> Share Your Snack!</h2>
-          <p class="actions-hint" id="actions-hint">Upload your colored page to unlock these buttons — the preview is just a sample until then.</p>
+          <h2 class="card-title" id="actions-title">Share Your Snack!</h2>
+          <p class="actions-hint" id="actions-hint">Add a photo to unlock these buttons — the frame preview is just a preview until then.</p>
           <div class="actions-stack">
             <button type="button" class="action-btn action-download" id="btn-download" disabled>
               <span class="btn-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 3v12"></path>
-                  <path d="m7 11 5 5 5-5"></path>
-                  <path d="M5 20h14"></path>
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 5v15"></path>
+                  <path d="m9.5 14 6.5 6.5 6.5-6.5"></path>
+                  <path d="M6 26.5h20"></path>
+                  <path d="M24 5.5l1.2 2.6 2.6 1.2-2.6 1.2L24 13.1l-1.2-2.6-2.6-1.2 2.6-1.2z" fill="currentColor" stroke="none"></path>
                 </svg>
               </span>
               <span class="btn-text">
-                <span class="btn-label">Download Share Image (PNG)</span>
-                <span class="btn-sub" id="download-sub">1080 × 1080 · PNG</span>
+                <span class="btn-label">Download Share Image</span>
+                <span class="btn-sub" id="download-sub">1080 × 1350 · PNG</span>
               </span>
             </button>
             <button type="button" class="action-btn action-copy" id="btn-copy" disabled>
               <span class="btn-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="9" y="9" width="11" height="12" rx="2.5"></rect>
-                  <path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"></path>
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="11" y="10" width="14" height="16" rx="3.5"></rect>
+                  <path d="M8 22V8.5A3.5 3.5 0 0 1 11.5 5H21"></path>
+                  <path d="M15 15.5h6M15 20h4"></path>
                 </svg>
               </span>
               <span class="btn-text">
                 <span class="btn-label" id="btn-copy-label">Copy Caption &amp; Hashtags</span>
-                <span class="btn-sub">Caption + all hashtags in one tap</span>
+                <span class="btn-sub">Caption + hashtags in one tap</span>
               </span>
             </button>
             <button type="button" class="action-btn action-share" id="btn-share" disabled>
               <span class="btn-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="6" cy="12" r="2.6"></circle>
-                  <circle cx="17.5" cy="5.8" r="2.6"></circle>
-                  <circle cx="17.5" cy="18.2" r="2.6"></circle>
-                  <path d="m8.4 10.8 6.7-3.8"></path>
-                  <path d="m8.4 13.2 6.7 3.8"></path>
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="8" cy="16" r="3.6"></circle>
+                  <circle cx="23.5" cy="7.5" r="3.6"></circle>
+                  <circle cx="23.5" cy="24.5" r="3.6"></circle>
+                  <path d="m11.2 14.2 9-5.2"></path>
+                  <path d="m11.2 17.8 9 5.2"></path>
                 </svg>
               </span>
               <span class="btn-text">
-                <span class="btn-label">Share to SNS</span>
+                <span class="btn-label">Share</span>
                 <span class="btn-sub">Opens your phone's share sheet</span>
               </span>
             </button>
@@ -118,31 +254,43 @@
           <div class="share-tip" id="share-tip" role="status" aria-live="polite" hidden></div>
         </section>
 
+        <!-- Caption -->
+        <section class="card caption-card" id="caption-card" aria-labelledby="caption-title">
+          <div class="card-head">
+            <h2 class="card-title" id="caption-title">Your caption</h2>
+            <span class="state-pill state-pill--soft">Ready to paste</span>
+          </div>
+          <textarea id="caption-preview" class="caption-box" readonly rows="4" aria-label="Caption and hashtags to copy"></textarea>
+          <p class="field-help">This caption updates when you pick a frame, a page or add your name. Hashtags are included.</p>
+        </section>
+
       </div>
 
       <div class="studio-col col-b">
 
-        <!-- Upload -->
+        <!-- 1. Frame picker -->
+        <section class="card frames-card" id="frames-card" aria-labelledby="frames-title">
+          <h2 class="card-title" id="frames-title"><span class="step-no" aria-hidden="true">1</span> Pick a photo frame</h2>
+          <div class="frame-grid" id="frame-grid" role="group" aria-label="Photo frame"></div>
+          <p class="seasonal-note" id="seasonal-note"></p>
+        </section>
+
+        <!-- 2. Upload -->
         <section class="card upload-card" id="upload-card" aria-labelledby="upload-title">
-          <h2 class="card-title" id="upload-title"><span class="step-no" aria-hidden="true">1</span> Upload your colored page</h2>
+          <h2 class="card-title" id="upload-title"><span class="step-no" aria-hidden="true">2</span> Add your photo</h2>
           <label class="dropzone" id="dropzone" for="file-input" tabindex="0">
             <span class="dropzone-empty" id="dropzone-empty">
-              <span class="dropzone-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 16V4"></path>
-                  <path d="m7 9 5-5 5 5"></path>
-                  <path d="M5 20h14"></path>
-                </svg>
-              </span>
-              <span class="dropzone-main">Tap to upload your colored page</span>
-              <span class="dropzone-sub">or drag &amp; drop a JPG, PNG, or WEBP photo</span>
+              <img class="dropzone-art" src="./assets/illustrations/empty-frame-guide.png" alt="moari and heeheemon holding an empty photo frame" width="500" height="310">
+              <span class="dropzone-main">Tap to choose your colored page or snack photo</span>
+              <span class="dropzone-sub">or drag &amp; drop a JPG, PNG or WEBP file</span>
               <span class="dropzone-btn" aria-hidden="true">Choose Image</span>
             </span>
             <span class="dropzone-file" id="dropzone-file" hidden>
-              <img class="upload-thumb" id="upload-thumb" alt="" width="56" height="56">
+              <img class="upload-thumb" id="upload-thumb" alt="" width="72" height="72">
               <span class="upload-filetext">
                 <strong id="upload-filename">colored-page.png</strong>
-                <span id="upload-filehint">Tap to choose a different image</span>
+                <span id="upload-filehint">Photo loaded — drag on the card to adjust it.</span>
+                <span class="dropzone-btn dropzone-btn--small" aria-hidden="true">Replace Photo</span>
               </span>
             </span>
             <span class="dropzone-privacy">
@@ -157,89 +305,49 @@
           <p class="field-error" id="upload-error" role="alert" hidden></p>
         </section>
 
-        <!-- Options -->
-        <section class="card options-card" id="options-card" aria-labelledby="options-title">
-          <h2 class="card-title" id="options-title"><span class="step-no" aria-hidden="true">2</span> Style your card</h2>
+        <!-- 3. Details -->
+        <section class="card details-card" id="details-card" aria-labelledby="details-title">
+          <h2 class="card-title" id="details-title"><span class="step-no" aria-hidden="true">3</span> Make it yours</h2>
 
-          <div class="field-group">
-            <p class="field-label" id="theme-label">Frame theme</p>
-            <div class="theme-grid" role="group" aria-labelledby="theme-label">
-              <button type="button" class="theme-btn" data-theme="cream" aria-pressed="true">
-                <span class="swatch sw-cream" aria-hidden="true"></span>
-                <span class="opt-name">Cream Polaroid</span>
-                <span class="opt-sub">Warm paper &amp; brown line</span>
-              </button>
-              <button type="button" class="theme-btn" data-theme="coral" aria-pressed="false">
-                <span class="swatch sw-coral" aria-hidden="true"></span>
-                <span class="opt-name">Coral Picnic</span>
-                <span class="opt-sub">Gochujang red &amp; yellow</span>
-              </button>
-              <button type="button" class="theme-btn" data-theme="night" aria-pressed="false">
-                <span class="swatch sw-night" aria-hidden="true"></span>
-                <span class="opt-name">Cozy Night Market</span>
-                <span class="opt-sub">Espresso brown &amp; gold</span>
-              </button>
-            </div>
+          <label class="field-label-sm" for="artist-input">Your name or @handle</label>
+          <input id="artist-input" class="text-input" type="text" maxlength="28" placeholder="@yourname" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="artist-help">
+          <p class="field-help" id="artist-help">Shown as “Colored by @yourname”. Leave it empty and the line disappears completely.</p>
+
+          <label class="field-label-sm" for="food-select">Which page did you color?</label>
+          <div class="select-wrap">
+            <select id="food-select" autocomplete="off">
+              <option value="">No badge — just my art</option>
+            </select>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
           </div>
+          <p class="field-help">Optional. Adds a small badge like “#01 떡볶이 · Tteokbokki” to your card.</p>
 
-          <div class="field-group">
-            <p class="field-label" id="ratio-label">Card size</p>
-            <div class="ratio-grid" role="group" aria-labelledby="ratio-label">
-              <button type="button" class="ratio-btn" data-ratio="1:1" aria-pressed="true">
-                <span class="ratio-big">1:1</span>
-                <span class="ratio-name">Square</span>
-                <span class="ratio-sub">1080 × 1080 · Feed</span>
-              </button>
-              <button type="button" class="ratio-btn" data-ratio="4:5" aria-pressed="false">
-                <span class="ratio-big">4:5</span>
-                <span class="ratio-name">Portrait</span>
-                <span class="ratio-sub">1080 × 1350 · Recommended</span>
-              </button>
-              <button type="button" class="ratio-btn" data-ratio="9:16" aria-pressed="false">
-                <span class="ratio-big">9:16</span>
-                <span class="ratio-name">Story</span>
-                <span class="ratio-sub">1080 × 1920 · Story &amp; TikTok</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <p class="field-label">Finishing touches <span class="opt-tag">Optional</span></p>
-
-            <label class="field-label-sm" for="food-select">Which page did you color?</label>
-            <div class="select-wrap">
-              <select id="food-select" autocomplete="off">
-                <option value="">No badge — just my art</option>
-              </select>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m6 9 6 6 6-6"></path>
-              </svg>
-            </div>
-            <p class="field-help">Selecting a page adds a cute badge like “#01 떡볶이 · Tteokbokki”.</p>
-
-            <label class="field-label-sm" for="artist-input">Your name or @handle</label>
-            <input id="artist-input" class="text-input" type="text" maxlength="28" placeholder="@yourname" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="artist-help">
-            <p class="field-help" id="artist-help">Shown on your card as “Colored by @yourname”.</p>
-
-            <label class="switch-row" for="hashtag-toggle">
-              <span class="switch-copy">
-                <span class="switch-title">Hashtag stamp on card</span>
-                <span class="switch-sub">#KoreaSnackTime  #moari  #heeheemon</span>
-              </span>
-              <input type="checkbox" id="hashtag-toggle" role="switch" checked>
-              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
-            </label>
-          </div>
+          <label class="switch-row" for="hashtag-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Hashtag stamp on card</span>
+              <span class="switch-sub">#KoreaSnackTime #moari #heeheemon</span>
+            </span>
+            <input type="checkbox" id="hashtag-toggle" role="switch" checked>
+            <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+          </label>
         </section>
 
-        <!-- Caption -->
-        <section class="card caption-card" id="caption-card" aria-labelledby="caption-title">
+        <!-- 4. Digital stickers -->
+        <section class="card stickers-card" id="stickers-card" aria-labelledby="stickers-title">
           <div class="card-head">
-            <h2 class="card-title" id="caption-title">Your caption</h2>
-            <span class="state-pill state-pill--soft">Ready to paste</span>
+            <h2 class="card-title" id="stickers-title"><span class="step-no" aria-hidden="true">4</span> Digital stickers</h2>
+            <span class="state-pill state-pill--soft" id="sticker-count">0 on card</span>
           </div>
-          <textarea id="caption-preview" class="caption-box" readonly rows="5" aria-label="Caption and hashtags to copy"></textarea>
-          <p class="field-help">This caption updates when you pick a page or add your name. The hashtags are included.</p>
+          <p class="stickers-hint">Tap a sticker to place it on your card, then drag it to move, pull the corner to resize, or use its toolbar. Nothing is added unless you choose it.</p>
+          <div class="sticker-tabs" role="tablist" aria-label="Sticker categories">
+            <button type="button" class="sticker-tab" role="tab" data-cat="characters" aria-selected="true" aria-controls="sticker-grid">Characters</button>
+            <button type="button" class="sticker-tab" role="tab" data-cat="kfood" aria-selected="false" aria-controls="sticker-grid">K-Food</button>
+            <button type="button" class="sticker-tab" role="tab" data-cat="props" aria-selected="false" aria-controls="sticker-grid">Props</button>
+            <button type="button" class="sticker-tab" role="tab" data-cat="deco" aria-selected="false" aria-controls="sticker-grid">Deco</button>
+          </div>
+          <div class="sticker-grid" id="sticker-grid" role="tabpanel"></div>
         </section>
 
       </div>
@@ -272,6 +380,25 @@
       <p class="footer-note">Korea Snack Time · Share Your Snack! — a free companion to the coloring book. Everything runs in your browser; nothing is uploaded.</p>
     </div>
   </footer>
+
+  <!-- Completion screen: Snack Captured! (6 random themes, shown only after a successful PNG download) -->
+  <div class="modal completion-modal" id="completion-modal" hidden>
+    <div class="modal-backdrop" id="completion-backdrop"></div>
+    <section class="completion-card" id="completion-card" role="dialog" aria-modal="true" aria-labelledby="completion-title" aria-describedby="completion-sub" data-theme="tteokbokki-party">
+      <button type="button" class="completion-x" id="completion-x" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+      <p class="completion-label">KOREA SNACK TIME</p>
+      <h2 class="completion-title" id="completion-title">Snack Captured!</h2>
+      <img class="completion-art" id="completion-art" src="./assets/completion/tteokbokki-party.webp" alt="moari and heeheemon cheering with tteokbokki and rice cakes" width="426" height="233">
+      <p class="completion-sub" id="completion-sub">Your card is ready to share.</p>
+      <div class="completion-actions">
+        <button type="button" class="completion-btn completion-btn--primary" id="completion-save"><span class="completion-btn__icon-wrap" aria-hidden="true"><img class="completion-btn__icon" id="completion-save-icon" src="./assets/completion/buttons/tteokbokki-party-save.webp" alt="" width="90" height="52" draggable="false"></span><span class="completion-btn__label">Save my card</span></button>
+        <button type="button" class="completion-btn completion-btn--secondary" id="completion-make"><span class="completion-btn__icon-wrap" aria-hidden="true"><img class="completion-btn__icon" id="completion-make-icon" src="./assets/completion/buttons/tteokbokki-party-make.webp" alt="" width="108" height="43" draggable="false"></span><span class="completion-btn__label">Make another card</span></button>
+      </div>
+      <p class="completion-slogan">Color Korea’s Stories, Double the Joy.</p>
+    </section>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

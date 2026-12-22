@@ -1,0 +1,391 @@
+{
+  "sources": [
+    "1000062828-be64438b931c4ee5924e0a69c52015f9.jpg",
+    "1000062829-dae372f675954c409a2dc362d6c5425c.jpg",
+    "1000062830-12109af83e054859b6835f6f5ecf2556.jpg",
+    "1000062831-c599dbdf697f476a8f4c034b2a5d1772.jpg",
+    "1000062832-f39eebbce9fc4f9c8873a5f0245cb81f.jpg",
+    "1000062833-7e2672b28ee84dec91e1ce05506ed64e.jpg"
+  ],
+  "themes": [
+    {
+      "id": "tteokbokki-party",
+      "name": "Tteokbokki Party",
+      "ko": "떡볶이 파티",
+      "source": "1000062828-be64438b931c4ee5924e0a69c52015f9.jpg",
+      "file": "./assets/completion/tteokbokki-party.webp",
+      "w": 426,
+      "h": 235,
+      "alt": "moari and heeheemon cheering with tteokbokki and rice cakes",
+      "crop": {
+        "cardRect": [
+          13,
+          9,
+          452,
+          564
+        ],
+        "cardW": 440,
+        "cardH": 556,
+        "x0": 7,
+        "x1": 433,
+        "y0": 99,
+        "y1": 334,
+        "illustrationBand": [
+          102,
+          329
+        ],
+        "cleanedTitlePx": 0
+      },
+      "colors": {
+        "bg": "#FCE9D5",
+        "border": "#AC6045",
+        "accent": "#D04E2F",
+        "title": "#D04E2F",
+        "label": "#582819",
+        "ink": "#432318",
+        "slogan": "#44271B",
+        "btnBg": "#E35731",
+        "btnBorder": "#591603",
+        "btnText": "#FFF4EA",
+        "secondaryBg": "#FBE0B9",
+        "secondaryBorder": "#591E05",
+        "secondaryText": "#6B3117",
+        "btnRim": "#FBA07E",
+        "btnInline": "#B23F1D",
+        "btnShelf": "#C94E2B"
+      },
+      "buttons": {
+        "save": {
+          "file": "./assets/completion/buttons/tteokbokki-party-save.webp",
+          "w": 90,
+          "h": 52,
+          "px": 180,
+          "py": 104
+        },
+        "make": {
+          "file": "./assets/completion/buttons/tteokbokki-party-make.webp",
+          "w": 108,
+          "h": 43,
+          "px": 216,
+          "py": 86
+        }
+      }
+    },
+    {
+      "id": "gimbap-picnic",
+      "name": "Gimbap Picnic",
+      "ko": "김밥 피크닉",
+      "source": "1000062829-dae372f675954c409a2dc362d6c5425c.jpg",
+      "file": "./assets/completion/gimbap-picnic.webp",
+      "w": 425,
+      "h": 231,
+      "alt": "moari and heeheemon sharing a plate of gimbap",
+      "crop": {
+        "cardRect": [
+          9,
+          9,
+          447,
+          564
+        ],
+        "cardW": 439,
+        "cardH": 556,
+        "x0": 7,
+        "x1": 432,
+        "y0": 95,
+        "y1": 326,
+        "illustrationBand": [
+          95,
+          318
+        ],
+        "cleanedTitlePx": 67
+      },
+      "colors": {
+        "bg": "#F2F4DA",
+        "border": "#6E8A4C",
+        "accent": "#547F2C",
+        "title": "#547F2C",
+        "label": "#412B1D",
+        "ink": "#32291A",
+        "slogan": "#362D1B",
+        "btnBg": "#768C56",
+        "btnBorder": "#2A2717",
+        "btnText": "#F7FAE8",
+        "secondaryBg": "#FBE8C5",
+        "secondaryBorder": "#3C2814",
+        "secondaryText": "#63301C",
+        "btnRim": "#EDE4DC",
+        "btnInline": "#6F6853",
+        "btnShelf": "#8E867C"
+      },
+      "buttons": {
+        "save": {
+          "file": "./assets/completion/buttons/gimbap-picnic-save.webp",
+          "w": 83,
+          "h": 50,
+          "px": 166,
+          "py": 100
+        },
+        "make": {
+          "file": "./assets/completion/buttons/gimbap-picnic-make.webp",
+          "w": 97,
+          "h": 62,
+          "px": 194,
+          "py": 124
+        }
+      }
+    },
+    {
+      "id": "bungeoppang-cheers",
+      "name": "Bungeoppang Cheers",
+      "ko": "붕어빵 건배",
+      "source": "1000062830-12109af83e054859b6835f6f5ecf2556.jpg",
+      "file": "./assets/completion/bungeoppang-cheers.webp",
+      "w": 426,
+      "h": 224,
+      "alt": "moari and heeheemon toasting with bungeoppang fish bread",
+      "crop": {
+        "cardRect": [
+          5,
+          9,
+          444,
+          564
+        ],
+        "cardW": 440,
+        "cardH": 556,
+        "x0": 7,
+        "x1": 433,
+        "y0": 99,
+        "y1": 323,
+        "illustrationBand": [
+          99,
+          315
+        ],
+        "cleanedTitlePx": 0
+      },
+      "colors": {
+        "bg": "#FCF0CB",
+        "border": "#A57E32",
+        "accent": "#A76916",
+        "title": "#A76916",
+        "label": "#572815",
+        "ink": "#452814",
+        "slogan": "#492915",
+        "btnBg": "#B86E2D",
+        "btnBorder": "#531A00",
+        "btnText": "#FFF7E9",
+        "secondaryBg": "#FBE6BF",
+        "secondaryBorder": "#4F1A03",
+        "secondaryText": "#6A2F17",
+        "btnRim": "#FDCD86",
+        "btnInline": "#9B5518",
+        "btnShelf": "#A9652A"
+      },
+      "buttons": {
+        "save": {
+          "file": "./assets/completion/buttons/bungeoppang-cheers-save.webp",
+          "w": 86,
+          "h": 49,
+          "px": 172,
+          "py": 98
+        },
+        "make": {
+          "file": "./assets/completion/buttons/bungeoppang-cheers-make.webp",
+          "w": 78,
+          "h": 45,
+          "px": 156,
+          "py": 90
+        }
+      }
+    },
+    {
+      "id": "mango-bingsu-date",
+      "name": "Mango Bingsu Date",
+      "ko": "망고빙수 데이트",
+      "source": "1000062831-c599dbdf697f476a8f4c034b2a5d1772.jpg",
+      "file": "./assets/completion/mango-bingsu-date.webp",
+      "w": 425,
+      "h": 230,
+      "alt": "moari and heeheemon sharing a bowl of mango bingsu",
+      "crop": {
+        "cardRect": [
+          13,
+          5,
+          451,
+          562
+        ],
+        "cardW": 439,
+        "cardH": 558,
+        "x0": 7,
+        "x1": 432,
+        "y0": 96,
+        "y1": 326,
+        "illustrationBand": [
+          96,
+          318
+        ],
+        "cleanedTitlePx": 31
+      },
+      "colors": {
+        "bg": "#FCE9DF",
+        "border": "#BE885A",
+        "accent": "#CE491F",
+        "title": "#CE491F",
+        "label": "#5F2119",
+        "ink": "#2E1C19",
+        "slogan": "#44221E",
+        "btnBg": "#E89215",
+        "btnBorder": "#561500",
+        "btnText": "#FFF9E7",
+        "secondaryBg": "#FCE1BE",
+        "secondaryBorder": "#5C1F06",
+        "secondaryText": "#6C2C14",
+        "btnRim": "#FFDC7E",
+        "btnInline": "#CD8A12",
+        "btnShelf": "#C97F0D"
+      },
+      "buttons": {
+        "save": {
+          "file": "./assets/completion/buttons/mango-bingsu-date-save.webp",
+          "w": 92,
+          "h": 84,
+          "px": 184,
+          "py": 168
+        },
+        "make": {
+          "file": "./assets/completion/buttons/mango-bingsu-date-make.webp",
+          "w": 106,
+          "h": 52,
+          "px": 212,
+          "py": 104
+        }
+      }
+    },
+    {
+      "id": "happy-kfood-tray",
+      "name": "Happy K-Food Tray",
+      "ko": "해피 K푸드 트레이",
+      "source": "1000062832-f39eebbce9fc4f9c8873a5f0245cb81f.jpg",
+      "file": "./assets/completion/happy-kfood-tray.webp",
+      "w": 425,
+      "h": 227,
+      "alt": "moari and heeheemon with a tray of banana milk, gimbap and dumplings",
+      "crop": {
+        "cardRect": [
+          9,
+          6,
+          447,
+          561
+        ],
+        "cardW": 439,
+        "cardH": 556,
+        "x0": 7,
+        "x1": 432,
+        "y0": 94,
+        "y1": 321,
+        "illustrationBand": [
+          94,
+          313
+        ],
+        "cleanedTitlePx": 63
+      },
+      "colors": {
+        "bg": "#F4E2FA",
+        "border": "#A07FAB",
+        "accent": "#7E407B",
+        "title": "#7E407B",
+        "label": "#472235",
+        "ink": "#2B1722",
+        "slogan": "#39222E",
+        "btnBg": "#A26C97",
+        "btnBorder": "#3E141E",
+        "btnText": "#FEF4FD",
+        "secondaryBg": "#FCEFD6",
+        "secondaryBorder": "#4E1D16",
+        "secondaryText": "#632F22",
+        "btnRim": "#F2CDE8",
+        "btnInline": "#93547F",
+        "btnShelf": "#8F5E82",
+        "btnWell": "#F3E0E4"
+      },
+      "buttons": {
+        "save": {
+          "file": "./assets/completion/buttons/happy-kfood-tray-save.webp",
+          "w": 125,
+          "h": 68,
+          "px": 250,
+          "py": 136
+        },
+        "make": {
+          "file": "./assets/completion/buttons/happy-kfood-tray-make.webp",
+          "w": 80,
+          "h": 45,
+          "px": 160,
+          "py": 90
+        }
+      }
+    },
+    {
+      "id": "snack-photo-time",
+      "name": "Snack Photo Time",
+      "ko": "스낵 포토 타임",
+      "source": "1000062833-7e2672b28ee84dec91e1ce05506ed64e.jpg",
+      "file": "./assets/completion/snack-photo-time.webp",
+      "w": 424,
+      "h": 223,
+      "alt": "moari and heeheemon taking a snack photo with a camera and a photo card",
+      "crop": {
+        "cardRect": [
+          6,
+          6,
+          443,
+          561
+        ],
+        "cardW": 438,
+        "cardH": 556,
+        "x0": 7,
+        "x1": 431,
+        "y0": 100,
+        "y1": 323,
+        "illustrationBand": [
+          100,
+          315
+        ],
+        "cleanedTitlePx": 0
+      },
+      "colors": {
+        "bg": "#E5F4E7",
+        "border": "#679280",
+        "accent": "#1A654D",
+        "title": "#1A654D",
+        "label": "#1A291F",
+        "ink": "#1E1D16",
+        "slogan": "#312721",
+        "btnBg": "#3A796E",
+        "btnBorder": "#263A2E",
+        "btnText": "#F3F9F5",
+        "secondaryBg": "#FCEFD5",
+        "secondaryBorder": "#46190B",
+        "secondaryText": "#642E1A",
+        "btnRim": "#A7E3D2",
+        "btnInline": "#1E6B5C",
+        "btnShelf": "#2C7163"
+      },
+      "buttons": {
+        "save": {
+          "file": "./assets/completion/buttons/snack-photo-time-save.webp",
+          "w": 96,
+          "h": 75,
+          "px": 192,
+          "py": 150
+        },
+        "make": {
+          "file": "./assets/completion/buttons/snack-photo-time-make.webp",
+          "w": 88,
+          "h": 74,
+          "px": 176,
+          "py": 148
+        }
+      }
+    }
+  ]
+}

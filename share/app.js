@@ -1,124 +1,205 @@
 /* ==========================================================================
-   Korea Snack Time — Share Your Snack! share card maker
+   Korea Snack Time — Share Your Snack! v10 Share Card Studio
    100% client-side: the uploaded photo never leaves the browser.
-   Canvas renders the share card at 1080px wide (1:1, 4:5, 9:16).
+
+   Layers drawn on one canvas (preview === export, 1080px wide):
+     1. photo-frame background illustration (Pocha Night / K-Tray × 4:5, 1:1, 9:16)
+     2. user photo (zoom · pan · rotate · tilt · Fit/Fill — aspect ratio never distorted)
+     3. photo corner tabs
+     4. optional food badge (50-page dropdown)
+     5. brand header  — Share Your Snack! / KOREA SNACK TIME + approved moari & heeheemon PNGs
+     6. brand footer  — Colored by @name (hidden when empty) / #KoreaSnackTime #moari #heeheemon / handles
+     7. user-placed digital stickers (never auto-inserted)
    ========================================================================== */
 (function () {
   'use strict';
 
-  /* ---------- Data & constants ---------- */
+  /* ---------------------------------------------------------------- data */
   var DATA = (window.KOREA_SNACK_TIME_DATA && window.KOREA_SNACK_TIME_DATA.items) || [];
   var itemById = {};
   DATA.forEach(function (it) { itemById[it.id] = it; });
 
-  var STAMP_TEXT = '#KoreaSnackTime  #moari  #heeheemon';
   var HASHTAG_LINE = '#KoreaSnackTime #moari #heeheemon #KoreanFoodColoring #MyKoreaTime @moaristory @heeheemonstory';
+  var CARD_HASHTAGS = '#KoreaSnackTime #moari #heeheemon';
   var HANDLES_TEXT = '@moaristory  ·  @heeheemonstory';
-  var SERIES_TEXT = 'My Korea Time · Bold & Easy Coloring Series';
-  var COPYRIGHT_TEXT = '© HANNA SONG · 2026 ART IP STUDIO';
   var SHARE_TITLE = 'Korea Snack Time — Share Your Snack!';
 
-  var SAMPLE_SRC = './assets/illustrations/01.webp';
-  var BRAND_SRC = {
-    moari: './assets/brand/moari-face.png',
-    heeheemon: './assets/brand/heeheemon-face.png'
-  };
+  var F_FRED = '"Fredoka", "Jua", "Gowun Dodum", sans-serif';
+  var F_JUA = '"Jua", "Gowun Dodum", sans-serif';
+  var F_BODY = '"Gowun Dodum", sans-serif';
 
   var RATIOS = {
-    '1:1': { w: 1080, h: 1080, short: '1:1', name: 'Square', sub: 'Feed', label: '1:1 Square' },
-    '4:5': { w: 1080, h: 1350, short: '4:5', name: 'Portrait', sub: 'Recommended', label: '4:5 Portrait' },
-    '9:16': { w: 1080, h: 1920, short: '9:16', name: 'Story', sub: 'Story & TikTok', label: '9:16 Story' }
+    '4:5': { key: '4:5', w: 1080, h: 1350, short: '4:5', name: 'Portrait' },
+    '1:1': { key: '1:1', w: 1080, h: 1080, short: '1:1', name: 'Square' },
+    '9:16': { key: '9:16', w: 1080, h: 1920, short: '9:16', name: 'Story' }
   };
+  var RATIO_ORDER = ['4:5', '1:1', '9:16'];
 
-  var THEMES = {
-    cream: {
-      key: 'cream', name: 'Cream Polaroid',
-      bg: '#FBF3E4', bgDot: 'rgba(63,42,30,0.055)',
-      kicker: '#C4432A', sparkle: '#F4B942',
-      titleA: '#D94F35', titleB: '#F4B942', titleStroke: '#3F2A1E', titleShadow: 'rgba(63,42,30,0.42)',
-      sub: '#5A4131', faceDisc: null,
-      frameFill: '#FFFDF7', frameLine: '#D2B592', frameBorderW: 4, frameShadow: 'rgba(63,42,30,0.24)',
-      paperFill: '#FFFFFF', paperLine: '#EADBC6',
-      tapeA: 'rgba(244,185,66,0.72)', tapeB: 'rgba(222,109,139,0.55)', tapeStripe: 'rgba(255,253,247,0.6)',
-      lipInk: '#5A4131', lipEmpty: '#8A6A52',
-      pillBg: '#FBE3A8', pillLine: '#E3B45A', pillInk: '#3F2A1E', pillNum: '#C4432A', pillDot: '#8A6A52',
-      stampBg: '#D94F35', stampInk: '#FFF8EC', stampDash: 'rgba(255,248,236,0.78)', stampShadow: 'rgba(63,42,30,0.22)',
-      footInk: '#3F2A1E', footMid: '#5A4131', footSoft: '#7A5C46'
+  var PAPER_INK = '#3F2A1E';
+  var CORNER_TABS = ['#E8552F', '#F7C63F', '#2E9C86', '#F29AB0'];
+
+  /* Frame registry — add future seasonal frames here (or via SEASONAL_ROADMAP).
+     window: photo window measured from the frame art, as fractions of the canvas.
+     headerBand / footerTop: plain areas of the artwork reserved for text. */
+  var FRAME_REGISTRY = [
+    {
+      id: 'pocha-night',
+      name: 'Pocha Night',
+      tagline: 'Seoul night stall · lanterns, red stools & fish cake steam',
+      thumb: './assets/thumbs/pocha-night-thumb.webp',
+      headerCap: 1.06,
+      defaultMode: 'fill',
+      palette: {
+        compact: true,
+        sub: '#F7C63F', title: '#FFF8EC', line: '#F4B942',
+        textShadow: 'rgba(24, 7, 5, 0.62)',
+        artist: '#FBE9D0', hashtag: '#F7C63F', handles: '#FBE9D0',
+        badgeBg: '#FFF6E3', badgeLine: '#3F2A1E'
+      },
+      layout: {
+        '4:5': { bg: './assets/frames/pocha-night-4x5.webp', window: { x: 0.2145, y: 0.2080, w: 0.5709, h: 0.5946 }, headerBand: 0.2080, footerTop: 0.8026, windowRadius: 0.036 },
+        '1:1': { bg: './assets/frames/pocha-night-1x1.webp', window: { x: 0.2539, y: 0.2031, w: 0.4932, h: 0.5947 }, headerBand: 0.2031, footerTop: 0.7978, windowRadius: 0.036 },
+        '9:16': { bg: './assets/frames/pocha-night-9x16.webp', window: { x: 0.2156, y: 0.2597, w: 0.5688, h: 0.4807 }, headerBand: 0.2597, footerTop: 0.7404, windowRadius: 0.036 }
+      }
     },
-    coral: {
-      key: 'coral', name: 'Coral Picnic',
-      bg: '#D94F35', bgCheck: 'rgba(255,247,232,0.065)',
-      kicker: '#FFE3A6', sparkle: '#FFE3A6',
-      titleA: '#FFF7E8', titleB: '#FAD15C', titleStroke: '#3F1F14', titleShadow: 'rgba(40,18,10,0.5)',
-      sub: '#FFEBD3', faceDisc: null,
-      frameFill: '#FFFDF7', frameLine: '#3F1F14', frameBorderW: 5, frameShadow: 'rgba(40,18,10,0.34)',
-      paperFill: '#FFFFFF', paperLine: '#EFE2D0',
-      tapeA: 'rgba(255,247,232,0.8)', tapeB: 'rgba(250,209,92,0.86)', tapeStripe: 'rgba(217,79,53,0.35)',
-      lipInk: '#5A4131', lipEmpty: '#8A6A52',
-      pillBg: '#FFFDF7', pillLine: '#F4B942', pillInk: '#3F2A1E', pillNum: '#C4432A', pillDot: '#8A6A52',
-      stampBg: '#F4B942', stampInk: '#2F1E14', stampDash: 'rgba(47,30,20,0.5)', stampShadow: 'rgba(40,18,10,0.3)',
-      footInk: '#FFF7E8', footMid: '#FFE9D2', footSoft: '#F9D5BD'
-    },
-    night: {
-      key: 'night', name: 'Cozy Night Market',
-      bgTop: '#24150E', bgMid: '#33200F', bgBottom: '#3F2A1E',
-      kicker: '#F4B942', sparkle: '#F4B942',
-      titleA: '#F4B942', titleB: '#FFF3DC', titleStroke: '#170D08', titleShadow: 'rgba(0,0,0,0.55)',
-      sub: '#F6E3C8', faceDisc: '#FFF6E6',
-      frameFill: '#FFFDF7', frameLine: '#F4B942', frameBorderW: 5, frameShadow: 'rgba(0,0,0,0.5)',
-      paperFill: '#FFFFFF', paperLine: '#EFE2D0',
-      tapeA: 'rgba(244,185,66,0.82)', tapeB: 'rgba(244,185,66,0.82)', tapeStripe: 'rgba(47,30,20,0.3)',
-      lipInk: '#5A4131', lipEmpty: '#8A6A52',
-      pillBg: '#F4B942', pillLine: null, pillInk: '#2B1B12', pillNum: '#8F2A17', pillDot: '#5A3A12',
-      stampBg: '#F4B942', stampInk: '#2B1B12', stampDash: 'rgba(43,27,18,0.5)', stampShadow: 'rgba(0,0,0,0.45)',
-      footInk: '#FFF3DC', footMid: '#E8CDAE', footSoft: '#C9AB8C'
+    {
+      id: 'k-tray',
+      name: 'K-Tray',
+      tagline: 'School lunch tray · gimbap, kimchi & danmuji on gingham',
+      thumb: './assets/thumbs/k-tray-thumb.webp',
+      headerCap: 0.94,
+      defaultMode: 'fit',
+      palette: {
+        compact: false,
+        sub: '#8A1F1F', title: '#8A1F1F', line: '#4E9A57',
+        textShadow: null,
+        artist: '#3F2A1E', hashtag: '#8A1F1F', handles: '#3F2A1E',
+        badgeBg: '#FFFDF7', badgeLine: '#3F2A1E'
+      },
+      layout: {
+        '4:5': { bg: './assets/frames/k-tray-4x5.webp', window: { x: 0.1810, y: 0.4277, w: 0.6380, h: 0.3536 }, headerBand: 0.172, footerTop: 0.832, windowRadius: 0.05 },
+        '1:1': { bg: './assets/frames/k-tray-1x1.webp', window: { x: 0.1914, y: 0.4287, w: 0.6162, h: 0.3467 }, headerBand: 0.164, footerTop: 0.85, windowRadius: 0.05 },
+        '9:16': { bg: './assets/frames/k-tray-9x16.webp', window: { x: 0.1812, y: 0.4494, w: 0.6376, h: 0.2485 }, headerBand: 0.262, footerTop: 0.735, windowRadius: 0.05 }
+      }
     }
-  };
+  ];
 
-  var F_JUA = '"Jua", "Gowun Dodum", sans-serif';
-  var F_BODY = '"Gowun Dodum", "Noto Sans KR", sans-serif';
-  var F_FRED = '"Fredoka", "Jua", sans-serif';
+  /* Future seasonal frames — structure ready, art to be produced per season. */
+  var SEASONAL_ROADMAP = [
+    { id: 'spring-picnic', name: 'Spring Picnic', season: 'Spring' },
+    { id: 'summer-bingsu', name: 'Summer Bingsu', season: 'Summer' },
+    { id: 'autumn-snack', name: 'Autumn Snack', season: 'Autumn' },
+    { id: 'winter-street-food', name: 'Winter Street Food', season: 'Winter' }
+  ];
 
-  var SIDE_M = 60;
-  var FRAME_PAD = 22;
-  var IMG_PAD = 24;
+  /* Completion-screen themes — "Snack Captured!" (6 random themes, never the same twice in a row).
+     Each theme: illustration WebP (cropped from Hanna's 2026-12-22 design sheet, characters + food only —
+     all text and buttons are real HTML/CSS) + eyedropper-sampled colours. See assets/completion/themes.json. */
+  var COMPLETION_THEMES = [
+    { id: 'tteokbokki-party', name: 'Tteokbokki Party', ko: '떡볶이 파티',
+      src: './assets/completion/tteokbokki-party.webp', w: 426, h: 235,
+      alt: 'moari and heeheemon cheering with tteokbokki and rice cakes',
+      colors: { bg: '#FCE9D5', border: '#AC6045', accent: '#D04E2F', title: '#D04E2F', label: '#582819', ink: '#432318', slogan: '#44271B', btnBg: '#E35731', btnBorder: '#591603', btnText: '#FFF4EA', secondaryBg: '#FBE0B9', secondaryBorder: '#591E05', secondaryText: '#6B3117', btnRim: '#FBA07E', btnInline: '#B23F1D', btnShelf: '#C94E2B' },
+      buttons: { save: { src: './assets/completion/buttons/tteokbokki-party-save.webp', w: 90, h: 52 }, make: { src: './assets/completion/buttons/tteokbokki-party-make.webp', w: 108, h: 43 } } },
+    { id: 'gimbap-picnic', name: 'Gimbap Picnic', ko: '김밥 피크닉',
+      src: './assets/completion/gimbap-picnic.webp', w: 425, h: 231,
+      alt: 'moari and heeheemon sharing a plate of gimbap',
+      colors: { bg: '#F2F4DA', border: '#6E8A4C', accent: '#547F2C', title: '#547F2C', label: '#412B1D', ink: '#32291A', slogan: '#362D1B', btnBg: '#768C56', btnBorder: '#2A2717', btnText: '#F7FAE8', secondaryBg: '#FBE8C5', secondaryBorder: '#3C2814', secondaryText: '#63301C', btnRim: '#EDE4DC', btnInline: '#6F6853', btnShelf: '#8E867C' },
+      buttons: { save: { src: './assets/completion/buttons/gimbap-picnic-save.webp', w: 83, h: 50 }, make: { src: './assets/completion/buttons/gimbap-picnic-make.webp', w: 97, h: 62 } } },
+    { id: 'bungeoppang-cheers', name: 'Bungeoppang Cheers', ko: '붕어빵 건배',
+      src: './assets/completion/bungeoppang-cheers.webp', w: 426, h: 224,
+      alt: 'moari and heeheemon toasting with bungeoppang fish bread',
+      colors: { bg: '#FCF0CB', border: '#A57E32', accent: '#A76916', title: '#A76916', label: '#572815', ink: '#452814', slogan: '#492915', btnBg: '#B86E2D', btnBorder: '#531A00', btnText: '#FFF7E9', secondaryBg: '#FBE6BF', secondaryBorder: '#4F1A03', secondaryText: '#6A2F17', btnRim: '#FDCD86', btnInline: '#9B5518', btnShelf: '#A9652A' },
+      buttons: { save: { src: './assets/completion/buttons/bungeoppang-cheers-save.webp', w: 86, h: 49 }, make: { src: './assets/completion/buttons/bungeoppang-cheers-make.webp', w: 78, h: 45 } } },
+    { id: 'mango-bingsu-date', name: 'Mango Bingsu Date', ko: '망고빙수 데이트',
+      src: './assets/completion/mango-bingsu-date.webp', w: 425, h: 230,
+      alt: 'moari and heeheemon sharing a bowl of mango bingsu',
+      colors: { bg: '#FCE9DF', border: '#BE885A', accent: '#CE491F', title: '#CE491F', label: '#5F2119', ink: '#2E1C19', slogan: '#44221E', btnBg: '#E89215', btnBorder: '#561500', btnText: '#FFF9E7', secondaryBg: '#FCE1BE', secondaryBorder: '#5C1F06', secondaryText: '#6C2C14', btnRim: '#FFDC7E', btnInline: '#CD8A12', btnShelf: '#C97F0D' },
+      buttons: { save: { src: './assets/completion/buttons/mango-bingsu-date-save.webp', w: 92, h: 84 }, make: { src: './assets/completion/buttons/mango-bingsu-date-make.webp', w: 106, h: 52 } } },
+    { id: 'happy-kfood-tray', name: 'Happy K-Food Tray', ko: '해피 K푸드 트레이',
+      src: './assets/completion/happy-kfood-tray.webp', w: 425, h: 227,
+      alt: 'moari and heeheemon with a tray of banana milk, gimbap and dumplings',
+      colors: { bg: '#F4E2FA', border: '#A07FAB', accent: '#7E407B', title: '#7E407B', label: '#472235', ink: '#2B1722', slogan: '#39222E', btnBg: '#A26C97', btnBorder: '#3E141E', btnText: '#FEF4FD', secondaryBg: '#FCEFD6', secondaryBorder: '#4E1D16', secondaryText: '#632F22', btnRim: '#F2CDE8', btnInline: '#93547F', btnShelf: '#8F5E82', btnWell: '#F3E0E4' },
+      buttons: { save: { src: './assets/completion/buttons/happy-kfood-tray-save.webp', w: 125, h: 68 }, make: { src: './assets/completion/buttons/happy-kfood-tray-make.webp', w: 80, h: 45 } } },
+    { id: 'snack-photo-time', name: 'Snack Photo Time', ko: '스낵 포토 타임',
+      src: './assets/completion/snack-photo-time.webp', w: 424, h: 223,
+      alt: 'moari and heeheemon taking a snack photo with a camera and a photo card',
+      colors: { bg: '#E5F4E7', border: '#679280', accent: '#1A654D', title: '#1A654D', label: '#1A291F', ink: '#1E1D16', slogan: '#312721', btnBg: '#3A796E', btnBorder: '#263A2E', btnText: '#F3F9F5', secondaryBg: '#FCEFD5', secondaryBorder: '#46190B', secondaryText: '#642E1A', btnRim: '#A7E3D2', btnInline: '#1E6B5C', btnShelf: '#2C7163' },
+      buttons: { save: { src: './assets/completion/buttons/snack-photo-time-save.webp', w: 96, h: 75 }, make: { src: './assets/completion/buttons/snack-photo-time-make.webp', w: 88, h: 74 } } }
+  ];
+  var completionThemeMap = {};
+  COMPLETION_THEMES.forEach(function (t) { completionThemeMap[t.id] = t; });
+  var COMPLETION_STORAGE_KEY = 'kst-share-card-completion-theme';
 
-  /* ---------- State ---------- */
+  /* Digital stickers — every file is a transparent PNG→WebP.
+     defaultScale = sticker width as a fraction of the card width. */
+  var STICKERS = [
+    { id: 'char-moari', cat: 'characters', label: 'moari', src: './assets/stickers/char-moari.webp', defaultScale: 0.30 },
+    { id: 'char-heeheemon', cat: 'characters', label: 'heeheemon', src: './assets/stickers/char-heeheemon.webp', defaultScale: 0.30 },
+
+    { id: 'kfood-tteokbokki', cat: 'kfood', label: 'Tteokbokki', src: './assets/stickers/kfood-tteokbokki.webp', defaultScale: 0.26 },
+    { id: 'kfood-gimbap', cat: 'kfood', label: 'Gimbap', src: './assets/stickers/kfood-gimbap.webp', defaultScale: 0.26 },
+    { id: 'kfood-bungeoppang', cat: 'kfood', label: 'Bungeoppang', src: './assets/stickers/kfood-bungeoppang.webp', defaultScale: 0.26 },
+    { id: 'kfood-ramyeon', cat: 'kfood', label: 'Ramyeon', src: './assets/stickers/kfood-ramyeon.webp', defaultScale: 0.24 },
+    { id: 'kfood-bibimbap', cat: 'kfood', label: 'Bibimbap', src: './assets/stickers/kfood-bibimbap.webp', defaultScale: 0.25 },
+    { id: 'kfood-chicken', cat: 'kfood', label: 'Chicken', src: './assets/stickers/kfood-chicken.webp', defaultScale: 0.26 },
+    { id: 'kfood-dalgona', cat: 'kfood', label: 'Dalgona', src: './assets/stickers/kfood-dalgona.webp', defaultScale: 0.25 },
+    { id: 'kfood-kimchi', cat: 'kfood', label: 'Kimchi', src: './assets/stickers/kfood-kimchi.webp', defaultScale: 0.25 },
+    { id: 'kfood-mango-bingsu', cat: 'kfood', label: 'Mango Bingsu', src: './assets/stickers/kfood-mango-bingsu.webp', defaultScale: 0.23 },
+    { id: 'kfood-tanghulu', cat: 'kfood', label: 'Tanghulu', src: './assets/stickers/kfood-tanghulu.webp', defaultScale: 0.20 },
+    { id: 'kfood-banana-milk', cat: 'kfood', label: 'Banana Milk', src: './assets/stickers/kfood-banana-milk.webp', defaultScale: 0.22 },
+    { id: 'kfood-eomuk', cat: 'kfood', label: 'Eomuk', src: './assets/stickers/kfood-eomuk.webp', defaultScale: 0.24 },
+
+    { id: 'prop-chopsticks', cat: 'props', label: 'Chopsticks', src: './assets/stickers/prop-chopsticks.webp', defaultScale: 0.22 },
+    { id: 'prop-tray', cat: 'props', label: 'K-Tray', src: './assets/stickers/prop-tray.webp', defaultScale: 0.24 },
+    { id: 'prop-sauce-dish', cat: 'props', label: 'Sauce dish', src: './assets/stickers/prop-sauce-dish.webp', defaultScale: 0.22 },
+    { id: 'prop-spoon', cat: 'props', label: 'Spoon', src: './assets/stickers/prop-spoon.webp', defaultScale: 0.17 },
+
+    { id: 'deco-heart', cat: 'deco', label: 'Heart', src: './assets/stickers/deco-heart.webp', defaultScale: 0.15 },
+    { id: 'deco-star', cat: 'deco', label: 'Star', src: './assets/stickers/deco-star.webp', defaultScale: 0.15 },
+    { id: 'deco-flower', cat: 'deco', label: 'Flower', src: './assets/stickers/deco-flower.webp', defaultScale: 0.14 },
+    { id: 'deco-sparkle', cat: 'deco', label: 'Sparkle', src: './assets/stickers/deco-sparkle.webp', defaultScale: 0.15 },
+    { id: 'deco-joyburst', cat: 'deco', label: 'Joy lines', src: './assets/stickers/deco-joyburst.webp', defaultScale: 0.14 },
+    { id: 'deco-twinkle', cat: 'deco', label: 'Twinkle', src: './assets/stickers/deco-twinkle.webp', defaultScale: 0.18 }
+  ];
+  var stickerById = {};
+  STICKERS.forEach(function (s) { stickerById[s.id] = s; });
+
+  /* --------------------------------------------------------------- state */
   var state = {
-    image: null,       // { source, w, h } uploaded artwork
-    hasUpload: false,
-    uploadUrl: null,
-    uploadName: '',
-    theme: 'cream',
-    ratio: '1:1',
+    frame: 'pocha-night',
+    ratio: '4:5',
     foodId: '',
     artist: '',
-    stampOn: true
+    stampOn: true,
+    stickers: [],          // { uid, id, x, y (0-1), scale (fraction of W), rot (deg) }
+    selected: null,        // sticker uid
+    activeCat: 'characters',
+    photo: { img: null, name: '', zoom: 1, rot: 0, tilt: 0, panX: 0, panY: 0, mode: 'fill', modeTouched: false },
+    completionTheme: ''    // id of the completion-screen theme currently shown
   };
 
-  var assets = { moari: null, heeheemon: null, sample: null };
+  var assets = {
+    frames: {},            // path -> HTMLImageElement
+    brand: { moari: null, heeheemon: null },
+    stickers: {},          // id -> { img, w, h }
+    completion: {}         // theme id -> HTMLImageElement (preloaded)
+  };
+
   var els = {};
-  var renderQueued = false;
+  var uidSeq = 0;
   var rafId = 0;
   var toastTimer = 0;
   var copyResetTimer = 0;
+  var drag = null;
+  var lastExport = null;
   var fontsReady = false;
+  var lastCompletionThemeId = null;   // memory copy of the last shown completion theme (never repeat)
 
-  /* ---------- Small utilities ---------- */
+  /* ------------------------------------------------------------- helpers */
   function $(id) { return document.getElementById(id); }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-
-  function foodItem() {
-    return state.foodId && itemById[state.foodId] ? itemById[state.foodId] : null;
-  }
-
-  function normalizeArtist(raw) {
+  function normArtist(raw) {
     var s = String(raw || '').replace(/\s+/g, ' ').trim();
     if (!s) return '';
     if (!/\s/.test(s) && s.charAt(0) !== '@' && /^[A-Za-z0-9._]+$/.test(s)) s = '@' + s;
@@ -126,30 +207,25 @@
     if (s.length > 28) s = s.slice(0, 28);
     return s;
   }
-
-  function artistDisplay() {
-    return normalizeArtist(state.artist);
+  function artistDisplay() { return normArtist(state.artist); }
+  function getFrame(id) {
+    for (var i = 0; i < FRAME_REGISTRY.length; i++) if (FRAME_REGISTRY[i].id === id) return FRAME_REGISTRY[i];
+    return FRAME_REGISTRY[0];
+  }
+  function currentFrame() { return getFrame(state.frame); }
+  function foodItem() { return state.foodId && itemById[state.foodId] ? itemById[state.foodId] : null; }
+  function selectedSticker() {
+    if (state.selected == null) return null;
+    for (var i = 0; i < state.stickers.length; i++) if (state.stickers[i].uid === state.selected) return state.stickers[i];
+    return null;
+  }
+  function stickerIndex(uid) {
+    for (var i = 0; i < state.stickers.length; i++) if (state.stickers[i].uid === uid) return i;
+    return -1;
   }
 
-  function buildCaption() {
-    var food = foodItem();
-    var artist = artistDisplay();
-    var lines = [];
-    if (food) {
-      lines.push('Share Your Snack! 🍙 Today\'s Korea Snack Time page: #' + food.id + ' ' + food.ko + ' (' + food.en + ') — freshly colored!');
-    } else {
-      lines.push('Share Your Snack! 🍙 I just colored a page from Korea Snack Time!');
-    }
-    lines.push('Colored' + (artist ? ' by ' + artist : '') + ' with moari & heeheemon — coloring is my favorite snack break. What\'s your favorite Korean snack? 🖍️✨');
-    lines.push(HASHTAG_LINE);
-    return lines.join('\n');
-  }
-
-  /* ======================================================================
-     Canvas helpers
-     ====================================================================== */
   function roundRectPath(ctx, x, y, w, h, r) {
-    var rr = Math.min(r, w / 2, h / 2);
+    var rr = Math.max(0, Math.min(r, w / 2, h / 2));
     ctx.beginPath();
     ctx.moveTo(x + rr, y);
     ctx.arcTo(x + w, y, x + w, y + h, rr);
@@ -159,235 +235,159 @@
     ctx.closePath();
   }
 
-  function seededRandom(seed) {
-    var s = seed >>> 0;
-    return function () {
-      s = (s * 1664525 + 1013904223) >>> 0;
-      return s / 4294967296;
+  /* ------------------------------------------------------- window / photo */
+  function currentWindow(ratioKey) {
+    var frame = currentFrame();
+    var lay = frame.layout[ratioKey || state.ratio];
+    var R = RATIOS[ratioKey || state.ratio];
+    var W = R.w, H = R.h;
+    var inset = 0.004 * W;
+    return {
+      W: W, H: H,
+      x: lay.window.x * W + inset,
+      y: lay.window.y * H + inset,
+      w: lay.window.w * W - 2 * inset,
+      h: lay.window.h * H - 2 * inset,
+      r: lay.windowRadius * W
     };
   }
 
-  function sparkle(ctx, cx, cy, r, color) {
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r);
-    ctx.quadraticCurveTo(cx + r * 0.2, cy - r * 0.2, cx + r, cy);
-    ctx.quadraticCurveTo(cx + r * 0.2, cy + r * 0.2, cx, cy + r);
-    ctx.quadraticCurveTo(cx - r * 0.2, cy + r * 0.2, cx - r, cy);
-    ctx.quadraticCurveTo(cx - r * 0.2, cy - r * 0.2, cx, cy - r);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+  function photoMetrics() {
+    var p = state.photo;
+    if (!p.img) return null;
+    var win = currentWindow(state.ratio);
+    var rad = (p.rot + p.tilt) * Math.PI / 180;
+    var c = Math.abs(Math.cos(rad)), s = Math.abs(Math.sin(rad));
+    var iw = p.img.naturalWidth || p.img.width;
+    var ih = p.img.naturalHeight || p.img.height;
+    var rotW = iw * c + ih * s;
+    var rotH = iw * s + ih * c;
+    var base = p.mode === 'fill' ? Math.max(win.w / rotW, win.h / rotH) : Math.min(win.w / rotW, win.h / rotH);
+    var sc = base * p.zoom;
+    var maxX = p.mode === 'fill' ? Math.max(0, (rotW * sc - win.w) / 2) : win.w * 0.45;
+    var maxY = p.mode === 'fill' ? Math.max(0, (rotH * sc - win.h) / 2) : win.h * 0.45;
+    return { win: win, rad: rad, iw: iw, ih: ih, sc: sc, maxX: maxX, maxY: maxY, rotW: rotW, rotH: rotH };
   }
 
-  function glow(ctx, cx, cy, r0, r1, color, W, H) {
-    var rg = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
-    rg.addColorStop(0, color);
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = rg;
-    ctx.fillRect(0, 0, W, H);
+  function clampPan() {
+    var m = photoMetrics();
+    if (!m) return;
+    state.photo.panX = clamp(state.photo.panX, -m.maxX, m.maxX);
+    state.photo.panY = clamp(state.photo.panY, -m.maxY, m.maxY);
   }
 
-  function drawStringLights(ctx, W, y0, sag, count) {
-    var x0 = -12, x1 = W + 12;
-    var cy = y0 + sag * 2.2;
+  /* ------------------------------------------------------- drawing: photo */
+  function drawPlaceholder(ctx, win) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(16,9,6,0.9)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo(W / 2, cy, x1, y0);
+    roundRectPath(ctx, win.x, win.y, win.w, win.h, win.r);
+    ctx.clip();
+    ctx.fillStyle = '#FFF8EC';
+    ctx.fillRect(win.x, win.y, win.w, win.h);
+    var cx = win.x + win.w / 2, cy = win.y + win.h / 2;
+    var s = Math.min(win.w, win.h);
+    // dashed guide
+    roundRectPath(ctx, win.x + s * 0.06, win.y + s * 0.06, win.w - s * 0.12, win.h - s * 0.12, win.r * 0.6);
+    ctx.setLineDash([s * 0.035, s * 0.028]);
+    ctx.lineWidth = Math.max(4, s * 0.012);
+    ctx.strokeStyle = '#D8B991';
     ctx.stroke();
-    var colors = ['#F4B942', '#FFE7A8', '#F4B942', '#F08A4B'];
-    for (var i = 0; i < count; i++) {
-      var t = (i + 0.5) / count;
-      var mt = 1 - t;
-      var bx = mt * mt * x0 + 2 * mt * t * (W / 2) + t * t * x1;
-      var by = mt * mt * y0 + 2 * mt * t * cy + t * t * y0;
-      var rg = ctx.createRadialGradient(bx, by + 10, 1, bx, by + 10, 32);
-      rg.addColorStop(0, 'rgba(250,210,110,0.55)');
-      rg.addColorStop(1, 'rgba(250,210,110,0)');
-      ctx.fillStyle = rg;
-      ctx.beginPath();
-      ctx.arc(bx, by + 10, 32, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#1C100B';
-      ctx.fillRect(bx - 4, by + 1, 8, 7);
-      ctx.fillStyle = colors[i % colors.length];
-      ctx.beginPath();
-      ctx.ellipse(bx, by + 12, 6.5, 8.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function drawBackground(ctx, theme, W, H, big) {
-    if (theme.key === 'cream') {
-      ctx.fillStyle = theme.bg;
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = theme.bgDot;
-      var step = 38;
-      var row = 0;
-      for (var yy = 22; yy < H; yy += step, row++) {
-        for (var xx = (row % 2 ? 22 + step / 2 : 22); xx < W; xx += step) {
-          ctx.beginPath();
-          ctx.arc(xx, yy, 2.1, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      var g = ctx.createLinearGradient(0, 0, 0, H * 0.5);
-      g.addColorStop(0, 'rgba(255,255,255,0.4)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H * 0.5);
-    } else if (theme.key === 'coral') {
-      ctx.fillStyle = theme.bg;
-      ctx.fillRect(0, 0, W, H);
-      var gc = ctx.createLinearGradient(0, 0, W, H);
-      gc.addColorStop(0, 'rgba(238,106,40,0.5)');
-      gc.addColorStop(0.45, 'rgba(217,79,53,0)');
-      gc.addColorStop(1, 'rgba(130,34,20,0.5)');
-      ctx.fillStyle = gc;
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = theme.bgCheck;
-      var s = 64;
-      for (var x = 0; x < W; x += s * 2) ctx.fillRect(x, 0, s, H);
-      for (var y = 0; y < H; y += s * 2) ctx.fillRect(0, y, W, s);
-    } else {
-      var gn = ctx.createLinearGradient(0, 0, 0, H);
-      gn.addColorStop(0, theme.bgTop);
-      gn.addColorStop(0.55, theme.bgMid);
-      gn.addColorStop(1, theme.bgBottom);
-      ctx.fillStyle = gn;
-      ctx.fillRect(0, 0, W, H);
-      glow(ctx, W, 90, 30, 720, 'rgba(244,185,66,0.30)', W, H);
-      glow(ctx, W - 40, H * 0.34, 20, 640, 'rgba(217,79,53,0.26)', W, H);
-      glow(ctx, W * 0.22, H * 0.94, 10, 700, 'rgba(244,185,66,0.16)', W, H);
-      var rnd = seededRandom(H * 7 + 13);
-      var count = big ? 46 : 30;
-      var headerLimit = big ? 350 : 250;
-      ctx.save();
-      for (var i = 0; i < count; i++) {
-        var sx = rnd() * W;
-        var sy = 40 + rnd() * (H - 80);
-        var sr = 1.2 + rnd() * 1.9;
-        var alpha = 0.3 + rnd() * 0.5;
-        if (sy < headerLimit && sx > 80 && sx < W - 80) continue;
-        if (sy > H - 170 && sx > 120 && sx < W - 120) continue;
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = '#FFF3DC';
-        ctx.beginPath();
-        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-      drawStringLights(ctx, W, big ? 24 : 18, big ? 26 : 22, big ? 12 : 10);
-    }
-  }
-
-  /* ---------- Header: Share Your Snack! / KOREA SNACK TIME / faces ---------- */
-  function drawHeader(ctx, theme, W, big) {
-    var top = big ? (theme.key === 'night' ? 112 : 78) : (theme.key === 'night' ? 62 : 42);
-    var kSize = big ? 32 : 26;
-    var tSize = big ? 86 : 68;
-    var sSize = big ? 32 : 27;
-    var moariH = big ? 92 : 74;
-    var heeH = Math.round(moariH * 0.84);
-
+    ctx.setLineDash([]);
+    // little picture icon
+    var iw = s * 0.19;
     ctx.save();
+    ctx.translate(cx, cy - s * 0.11);
+    ctx.fillStyle = '#F3E3CB';
+    roundRectPath(ctx, -iw, -iw * 0.8, iw * 2, iw * 1.6, iw * 0.22);
+    ctx.fill();
+    ctx.fillStyle = '#F7C63F';
+    ctx.beginPath(); ctx.arc(-iw * 0.38, -iw * 0.3, iw * 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#BFE3D6';
+    ctx.beginPath();
+    ctx.moveTo(-iw * 0.95, iw * 0.72);
+    ctx.lineTo(-iw * 0.18, -iw * 0.02);
+    ctx.lineTo(iw * 0.22, iw * 0.36);
+    ctx.lineTo(iw * 0.55, iw * 0.08);
+    ctx.lineTo(iw * 0.95, iw * 0.72);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // captions
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-
-    // Kicker
-    ctx.font = '400 ' + kSize + 'px ' + F_JUA;
-    ctx.fillStyle = theme.kicker;
-    var kText = 'Share Your Snack!';
-    var kY = top + kSize * 0.6;
-    ctx.fillText(kText, W / 2, kY);
-    var kW = ctx.measureText(kText).width;
-    sparkle(ctx, W / 2 - kW / 2 - kSize * 0.95, kY, kSize * 0.42, theme.sparkle);
-    sparkle(ctx, W / 2 + kW / 2 + kSize * 0.95, kY, kSize * 0.42, theme.sparkle);
-    var y = kY + kSize * 0.6 + (big ? 10 : 6);
-
-    // Title: KOREA SNACK TIME (two-tone, brown stroke + offset shadow)
-    var ts = tSize;
-    function measureTitle(size) {
-      ctx.font = '400 ' + size + 'px ' + F_JUA;
-      var gap = Math.round(size * 0.24);
-      return { w1: ctx.measureText('KOREA').width, w2: ctx.measureText('SNACK TIME').width, gap: gap };
-    }
-    var mt = measureTitle(ts);
-    var maxTW = W - 140;
-    if (mt.w1 + mt.gap + mt.w2 > maxTW) {
-      ts = Math.floor(ts * maxTW / (mt.w1 + mt.gap + mt.w2));
-      mt = measureTitle(ts);
-    }
-    var strokeW = Math.round(ts * 0.19);
-    var totalW = mt.w1 + mt.gap + mt.w2;
-    var tx = Math.round((W - totalW) / 2);
-    var ty = Math.round(y + ts * 0.86);
-    ctx.save();
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.lineWidth = strokeW;
-    ctx.strokeStyle = theme.titleStroke;
-    ctx.shadowColor = theme.titleShadow;
-    ctx.shadowOffsetY = Math.round(ts * 0.085);
-    ctx.shadowBlur = 0;
-    ctx.strokeText('KOREA', tx, ty);
-    ctx.strokeText('SNACK TIME', tx + mt.w1 + mt.gap, ty);
-    ctx.shadowColor = 'transparent';
-    ctx.shadowOffsetY = 0;
-    ctx.strokeText('KOREA', tx, ty);
-    ctx.strokeText('SNACK TIME', tx + mt.w1 + mt.gap, ty);
-    ctx.fillStyle = theme.titleA;
-    ctx.fillText('KOREA', tx, ty);
-    ctx.fillStyle = theme.titleB;
-    ctx.fillText('SNACK TIME', tx + mt.w1 + mt.gap, ty);
+    var fs1 = Math.max(20, Math.round(s * 0.072));
+    var fs2 = Math.max(14, Math.round(s * 0.046));
+    ctx.font = '700 ' + fs1 + 'px ' + F_FRED;
+    ctx.fillStyle = '#B08D6E';
+    ctx.fillText('Your colored page', cx, cy + s * 0.12);
+    ctx.font = '400 ' + fs2 + 'px ' + F_BODY;
+    ctx.fillStyle = '#C0A388';
+    ctx.fillText('add a photo to place it here', cx, cy + s * 0.12 + fs1 * 1.05);
     ctx.restore();
-    y += ts * 1.0 + (big ? 14 : 8);
-
-    // Faces row: [moari] with moari & heeheemon [heeheemon]
-    var subText = 'with moari & heeheemon';
-    ctx.font = '400 ' + sSize + 'px ' + F_BODY;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    var subW = ctx.measureText(subText).width;
-    var moariW = Math.round(moariH * (1656 / 1500));
-    var heeW = Math.round(heeH * (1485 / 1200));
-    var gapF = big ? 20 : 14;
-    var rowW = moariW + gapF + subW + gapF + heeW;
-    var rx = Math.round((W - rowW) / 2);
-    var rowCy = Math.round(y + moariH / 2);
-    if (theme.faceDisc) {
-      ctx.fillStyle = theme.faceDisc;
-      ctx.beginPath();
-      ctx.arc(rx + moariW / 2, rowCy, moariH * 0.68, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (assets.moari) ctx.drawImage(assets.moari.source, rx, rowCy - moariH / 2, moariW, moariH);
-    rx += moariW + gapF;
-    ctx.fillStyle = theme.sub;
-    ctx.fillText(subText, rx, rowCy + 2);
-    rx += subW + gapF;
-    if (theme.faceDisc) {
-      ctx.fillStyle = theme.faceDisc;
-      ctx.beginPath();
-      ctx.arc(rx + heeW / 2, rowCy, heeH * 0.72, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (assets.heeheemon) ctx.drawImage(assets.heeheemon.source, rx, rowCy - heeH / 2, heeW, heeH);
-    y = rowCy + moariH / 2;
-    ctx.restore();
-    return y;
   }
 
-  /* ---------- Food pill badge ---------- */
-  function foodPillMetrics(ctx, theme, food, big) {
-    var sNum = big ? 29 : 25, sKo = big ? 35 : 30, sEn = big ? 28 : 24;
+  function drawPhoto(ctx, win, exportMode) {
+    var p = state.photo;
+    ctx.save();
+    roundRectPath(ctx, win.x, win.y, win.w, win.h, win.r);
+    ctx.clip();
+    ctx.fillStyle = '#FFFDF7';
+    ctx.fillRect(win.x, win.y, win.w, win.h);
+    if (p.img) {
+      var m = photoMetrics();
+      ctx.save();
+      ctx.translate(win.x + win.w / 2 + p.panX, win.y + win.h / 2 + p.panY);
+      ctx.rotate(m.rad);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(p.img, -m.iw * m.sc / 2, -m.ih * m.sc / 2, m.iw * m.sc, m.ih * m.sc);
+      ctx.restore();
+    } else if (!exportMode) {
+      drawPlaceholder(ctx, win);
+    }
+    ctx.restore();
+
+    // soft inner edge so the photo sits inside the printed outline
+    ctx.save();
+    roundRectPath(ctx, win.x + 1.5, win.y + 1.5, win.w - 3, win.h - 3, win.r);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(78, 42, 30, 0.16)';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCornerTabs(ctx, win, W) {
+    var size = 0.05 * W;
+    var off = 0.018 * W;
+    var rad = 0.014 * W;
+    var lw = Math.max(2.5, 0.0034 * W);
+    var pts = [
+      [win.x + off, win.y + off, CORNER_TABS[0]],
+      [win.x + win.w - off - size, win.y + off, CORNER_TABS[1]],
+      [win.x + off, win.y + win.h - off - size, CORNER_TABS[2]],
+      [win.x + win.w - off - size, win.y + win.h - off - size, CORNER_TABS[3]]
+    ];
+    ctx.save();
+    pts.forEach(function (pt) {
+      ctx.shadowColor = 'rgba(40, 18, 10, 0.25)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+      ctx.fillStyle = pt[2];
+      roundRectPath(ctx, pt[0], pt[1], size, size, rad);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = PAPER_INK;
+      roundRectPath(ctx, pt[0], pt[1], size, size, rad);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  /* -------------------------------------------------------- drawing: badge */
+  function foodBadgeMetrics(ctx, food, scale) {
+    var sc = scale || 1;
+    var sNum = Math.round(23 * sc), sKo = Math.round(29 * sc), sEn = Math.round(23 * sc);
     ctx.save();
     ctx.font = '700 ' + sNum + 'px ' + F_FRED;
     var wNum = ctx.measureText('#' + food.id).width;
@@ -396,465 +396,631 @@
     ctx.font = '400 ' + sEn + 'px ' + F_BODY;
     var wEn = ctx.measureText(food.en).width;
     ctx.restore();
-    var g = big ? 12 : 10;
-    var dotW = big ? 9 : 8;
-    var padX = big ? 24 : 19;
-    var h = big ? 62 : 52;
-    return {
-      sNum: sNum, sKo: sKo, sEn: sEn, wNum: wNum, wKo: wKo, wEn: wEn,
-      g: g, dotW: dotW, padX: padX, h: h,
-      w: Math.ceil(wNum + g + wKo + g + dotW + g + wEn + padX * 2)
-    };
+    var g = 9 * sc, dot = 7 * sc, padX = 20 * sc, h = 52 * sc;
+    return { sc: sc, sNum: sNum, sKo: sKo, sEn: sEn, wNum: wNum, wKo: wKo, wEn: wEn, g: g, dot: dot, padX: padX, h: h, w: Math.ceil(wNum + g + wKo + g + dot + g + wEn + padX * 2) };
   }
 
-  function drawFoodPill(ctx, theme, food, big, anchorX, cy, align) {
-    var m = foodPillMetrics(ctx, theme, food, big);
-    var x = align === 'right' ? anchorX - m.w : (align === 'center' ? anchorX - m.w / 2 : anchorX);
-    var y = cy - m.h / 2;
+  function drawFoodBadge(ctx, win, food, frame) {
+    if (!food) return;
+    var m = foodBadgeMetrics(ctx, food, 1);
+    var maxW = win.w * 0.86;
+    if (m.w > maxW) m = foodBadgeMetrics(ctx, food, maxW / m.w);
+    var cx = win.x + win.w / 2;
+    var cy = win.y + win.h - 2;
+    var x = cx - m.w / 2, y = cy - m.h / 2;
     ctx.save();
-    if (theme.pillLine) {
-      ctx.fillStyle = theme.pillBg;
-      roundRectPath(ctx, x, y, m.w, m.h, m.h / 2);
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = theme.pillLine;
-      roundRectPath(ctx, x + 1.25, y + 1.25, m.w - 2.5, m.h - 2.5, (m.h - 2.5) / 2);
-      ctx.stroke();
-    } else {
-      ctx.shadowColor = 'rgba(0,0,0,0.18)';
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetY = 3;
-      ctx.fillStyle = theme.pillBg;
-      roundRectPath(ctx, x, y, m.w, m.h, m.h / 2);
-      ctx.fill();
-      ctx.shadowColor = 'transparent';
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetY = 0;
-    }
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    var cx = x + m.padX;
-    var mid = cy + 1;
-    ctx.font = '700 ' + m.sNum + 'px ' + F_FRED;
-    ctx.fillStyle = theme.pillNum;
-    ctx.fillText('#' + food.id, cx, mid);
-    cx += m.wNum + m.g;
-    ctx.font = '400 ' + m.sKo + 'px ' + F_JUA;
-    ctx.fillStyle = theme.pillInk;
-    ctx.fillText(food.ko, cx, mid + 1);
-    cx += m.wKo + m.g;
-    ctx.fillStyle = theme.pillDot;
-    ctx.beginPath();
-    ctx.arc(cx + m.dotW / 2, mid, m.dotW * 0.4, 0, Math.PI * 2);
-    ctx.fill();
-    cx += m.dotW + m.g;
-    ctx.font = '400 ' + m.sEn + 'px ' + F_BODY;
-    ctx.fillStyle = theme.pillInk;
-    ctx.fillText(food.en, cx, mid);
-    ctx.restore();
-    return m;
-  }
-
-  /* ---------- Polaroid frame lip (artist + food badge) ---------- */
-  function computeLip(ctx, innerW, big) {
-    var lh = big ? 54 : 46;
-    var fontArt = big ? 33 : 29;
-    var artist = artistDisplay();
-    var food = foodItem();
-    var artistW = 0, badgeW = 0;
-    if (artist) {
-      ctx.save();
-      ctx.font = '400 ' + fontArt + 'px ' + F_BODY;
-      artistW = ctx.measureText('Colored by ' + artist).width;
-      ctx.restore();
-    }
-    if (food) badgeW = foodPillMetrics(ctx, THEMES.cream, food, big).w;
-    var gap = 24;
-    var rows = 0, mode = 'empty';
-    if (artist && food) {
-      if (artistW + gap + badgeW <= innerW - 8) { rows = 1; mode = 'split'; }
-      else { rows = 2; mode = 'stack'; }
-    } else if (artist) { rows = 1; mode = 'artist'; }
-    else if (food) { rows = 1; mode = 'food'; }
-
-    var padTop = rows === 0 ? 0 : (big ? 26 : 18);
-    var padBottom = rows === 0 ? 0 : (big ? 26 : 18);
-    var lipH = rows === 0 ? (big ? 64 : 46) : (padTop + rows * lh + padBottom);
-    return { rows: rows, mode: mode, lipH: lipH, lh: lh, fontArt: fontArt, padTop: padTop, padBottom: padBottom, artistW: artistW, badgeW: badgeW };
-  }
-
-  function drawLip(ctx, theme, box, big) {
-    var lip = box.lip;
-    var centerX = box.x + box.w / 2;
-    var artist = artistDisplay();
-    var food = foodItem();
-    ctx.save();
-    ctx.textBaseline = 'middle';
-    if (lip.mode === 'empty') {
-      ctx.font = '400 ' + (big ? 28 : 22) + 'px ' + F_BODY;
-      ctx.fillStyle = theme.lipEmpty;
-      ctx.textAlign = 'center';
-      ctx.fillText('Share Your Snack!  ·  Korea Snack Time', centerX, box.paperBottom + lip.lipH / 2 + 1);
-    } else if (lip.mode === 'split') {
-      var cy = box.paperBottom + lip.padTop + lip.lh / 2;
-      ctx.font = '400 ' + lip.fontArt + 'px ' + F_BODY;
-      ctx.fillStyle = theme.lipInk;
-      ctx.textAlign = 'left';
-      ctx.fillText('Colored by ' + artist, box.px + 4, cy + 1);
-      drawFoodPill(ctx, theme, food, big, box.px + box.pw - 4, cy, 'right');
-    } else if (lip.mode === 'artist') {
-      var cy2 = box.paperBottom + lip.padTop + lip.lh / 2;
-      ctx.font = '400 ' + lip.fontArt + 'px ' + F_BODY;
-      ctx.fillStyle = theme.lipInk;
-      ctx.textAlign = 'center';
-      ctx.fillText('Colored by ' + artist, box.px + box.pw / 2, cy2 + 1);
-    } else if (lip.mode === 'food') {
-      var cy3 = box.paperBottom + lip.padTop + lip.lh / 2;
-      drawFoodPill(ctx, theme, food, big, box.px + box.pw / 2, cy3, 'center');
-    } else if (lip.mode === 'stack') {
-      var row1 = box.paperBottom + lip.padTop + lip.lh / 2;
-      var row2 = row1 + lip.lh;
-      ctx.font = '400 ' + lip.fontArt + 'px ' + F_BODY;
-      ctx.fillStyle = theme.lipInk;
-      ctx.textAlign = 'center';
-      ctx.fillText('Colored by ' + artist, box.px + box.pw / 2, row1 + 1);
-      drawFoodPill(ctx, theme, food, big, box.px + box.pw / 2, row2, 'center');
-    }
-    ctx.restore();
-  }
-
-  /* ---------- Washi tape + frame ---------- */
-  function drawTape(ctx, cx, cy, angle, w, h, fill, stripe) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(angle);
-    ctx.shadowColor = 'rgba(63,42,30,0.18)';
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 3;
-    ctx.fillStyle = fill;
-    roundRectPath(ctx, -w / 2, -h / 2, w, h, 6);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.shadowOffsetY = 0;
-    ctx.shadowBlur = 0;
-    ctx.save();
-    roundRectPath(ctx, -w / 2, -h / 2, w, h, 6);
-    ctx.clip();
-    ctx.strokeStyle = stripe;
-    ctx.lineWidth = 7;
-    for (var i = -h; i < w + h; i += 26) {
-      ctx.beginPath();
-      ctx.moveTo(-w / 2 + i, -h / 2);
-      ctx.lineTo(-w / 2 + i + h, h / 2);
-      ctx.stroke();
-    }
-    ctx.restore();
-    ctx.restore();
-  }
-
-  function drawArtwork(ctx, box) {
-    var img = state.image || assets.sample;
-    if (!img) return;
-    var pad = box.imgPad;
-    var availW = box.pw - pad * 2;
-    var availH = box.ph - pad * 2;
-    if (availW <= 10 || availH <= 10) return;
-    var scale = Math.min(availW / img.w, availH / img.h);
-    var dw = img.w * scale;
-    var dh = img.h * scale;
-    var dx = box.px + (box.pw - dw) / 2;
-    var dy = box.py + (box.ph - dh) / 2;
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img.source, dx, dy, dw, dh);
-    ctx.restore();
-  }
-
-  function drawFrame(ctx, theme, box, big) {
-    var x = box.x, y = box.y, w = box.w, h = box.h;
-    var rad = big ? 46 : 40;
-    // frame fill + shadow
-    ctx.save();
-    ctx.shadowColor = theme.frameShadow;
-    ctx.shadowBlur = big ? 44 : 36;
-    ctx.shadowOffsetY = big ? 18 : 14;
-    ctx.fillStyle = theme.frameFill;
-    roundRectPath(ctx, x, y, w, h, rad);
-    ctx.fill();
-    ctx.restore();
-    // frame border
-    var bw = theme.frameBorderW;
-    ctx.save();
-    ctx.lineWidth = bw;
-    ctx.strokeStyle = theme.frameLine;
-    roundRectPath(ctx, x + bw / 2, y + bw / 2, w - bw, h - bw, rad - bw / 2);
-    ctx.stroke();
-    ctx.restore();
-    // paper
-    var prad = big ? 28 : 24;
-    ctx.save();
-    ctx.shadowColor = 'rgba(63,42,30,0.12)';
+    ctx.shadowColor = 'rgba(40, 18, 10, 0.28)';
     ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 4;
-    ctx.fillStyle = theme.paperFill;
-    roundRectPath(ctx, box.px, box.py, box.pw, box.ph, prad);
+    ctx.fillStyle = frame.palette.badgeBg;
+    roundRectPath(ctx, x, y, m.w, m.h, m.h / 2);
     ctx.fill();
-    ctx.restore();
-    // artwork clipped to paper
-    ctx.save();
-    roundRectPath(ctx, box.px, box.py, box.pw, box.ph, prad);
-    ctx.clip();
-    ctx.fillStyle = theme.paperFill;
-    ctx.fillRect(box.px, box.py, box.pw, box.ph);
-    drawArtwork(ctx, box);
-    ctx.restore();
-    // paper border
-    ctx.save();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = theme.paperLine;
-    roundRectPath(ctx, box.px + 1.25, box.py + 1.25, box.pw - 2.5, box.ph - 2.5, prad - 1.25);
-    ctx.stroke();
-    ctx.restore();
-    // washi tape on top corners
-    var tapeW = big ? 168 : 150, tapeH = big ? 48 : 44;
-    var inset = big ? 62 : 54;
-    drawTape(ctx, x + inset, y + 4, -0.52, tapeW, tapeH, theme.tapeA, theme.tapeStripe);
-    drawTape(ctx, x + w - inset, y + 4, 0.52, tapeW, tapeH, theme.tapeB, theme.tapeStripe);
-    // lip
-    drawLip(ctx, theme, box, big);
-  }
-
-  /* ---------- Hashtag stamp ---------- */
-  function drawStamp(ctx, theme, cx, cy, big) {
-    var text = STAMP_TEXT;
-    var maxTextW = 1080 - SIDE_M * 2 - 84;
-    var fs = big ? 44 : 38;
-    ctx.save();
-    ctx.font = '700 ' + fs + 'px ' + F_FRED;
-    var tw = ctx.measureText(text).width;
-    if (tw > maxTextW) {
-      fs = Math.floor(fs * maxTextW / tw);
-      ctx.font = '700 ' + fs + 'px ' + F_FRED;
-      tw = ctx.measureText(text).width;
-    }
-    var padX = big ? 44 : 36;
-    var w = Math.ceil(tw + padX * 2);
-    var h = big ? 92 : 76;
-    ctx.translate(cx, cy);
-    ctx.rotate(-2 * Math.PI / 180);
-    ctx.save();
-    ctx.shadowColor = theme.stampShadow;
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 6;
-    ctx.fillStyle = theme.stampBg;
-    roundRectPath(ctx, -w / 2, -h / 2, w, h, h * 0.32);
-    ctx.fill();
-    ctx.restore();
-    ctx.save();
-    ctx.strokeStyle = theme.stampDash;
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
     ctx.lineWidth = 3;
-    ctx.setLineDash([13, 9]);
-    ctx.lineCap = 'round';
-    roundRectPath(ctx, -w / 2 + 9, -h / 2 + 9, w - 18, h - 18, h * 0.32 - 8);
+    ctx.strokeStyle = frame.palette.badgeLine;
+    roundRectPath(ctx, x, y, m.w, m.h, m.h / 2);
     ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = theme.stampInk;
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 ' + fs + 'px ' + F_FRED;
-    ctx.fillText(text, 0, 2);
+    ctx.textAlign = 'left';
+    var tx = x + m.padX, mid = cy + 1;
+    ctx.font = '700 ' + m.sNum + 'px ' + F_FRED;
+    ctx.fillStyle = '#C4432A';
+    ctx.fillText('#' + food.id, tx, mid);
+    tx += m.wNum + m.g;
+    ctx.font = '400 ' + m.sKo + 'px ' + F_JUA;
+    ctx.fillStyle = PAPER_INK;
+    ctx.fillText(food.ko, tx, mid + 1);
+    tx += m.wKo + m.g;
+    ctx.fillStyle = '#9A7A5E';
+    ctx.beginPath();
+    ctx.arc(tx + m.dot / 2, mid, m.dot * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    tx += m.dot + m.g;
+    ctx.font = '400 ' + m.sEn + 'px ' + F_BODY;
+    ctx.fillStyle = PAPER_INK;
+    ctx.fillText(food.en, tx, mid);
     ctx.restore();
   }
 
-  /* ---------- Footer ---------- */
-  function drawFooterBlock(ctx, theme, W, top, m) {
+  /* ------------------------------------------------------- drawing: header */
+  function drawHeader(ctx, frame, W, H) {
+    var pal = frame.palette;
+    var lay = frame.layout[state.ratio];
+    var bandH = lay.headerBand * H;
+    var cy = bandH * 0.5;
+
+    var subS = 40, titleS = 66, moariH = 102, heeH = 86, gap = 18;
+    var blockH0 = 40 + 10 + 66;
+    var scale = Math.min(frame.headerCap, Math.max(0.6, (bandH * 0.66) / blockH0));
+
+    var aMoari = assets.brand.moari, aHee = assets.brand.heeheemon;
+    var moariAspect = aMoari ? aMoari.naturalWidth / aMoari.naturalHeight : 1.104;
+    var heeAspect = aHee ? aHee.naturalWidth / aHee.naturalHeight : 1.2375;
+
+    // fit the whole block inside 86% of the width
+    var tries = 0;
+    while (tries < 12) {
+      var sSub = subS * scale, sTitle = titleS * scale, sMoariH = moariH * scale, sHeeH = heeH * scale, sGap = gap * scale;
+      ctx.font = '700 ' + sTitle + 'px ' + F_FRED;
+      var titleW = ctx.measureText('KOREA SNACK TIME').width;
+      var total = sMoariH * moariAspect + sGap + titleW + sGap + sHeeH * heeAspect;
+      if (total <= W * 0.86 || tries === 11) break;
+      scale *= Math.min(0.94, (W * 0.86) / total);
+      tries++;
+    }
+
+    var blockH = sSub + 10 * scale + sTitle;
+    var ySub = cy - blockH / 2 + sSub / 2;
+    var yTitle = cy + blockH / 2 - sTitle / 2 + 4 * scale;
+    var left = W / 2 - total / 2;
+
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 ' + m.s1 + 'px ' + F_FRED;
-    ctx.fillStyle = theme.footInk;
-    ctx.fillText(HANDLES_TEXT, W / 2, top + m.h1 / 2 + 1);
-    var y2 = top + m.h1 + m.g12;
-    ctx.font = '400 ' + m.s2 + 'px ' + F_BODY;
-    ctx.fillStyle = theme.footMid;
-    ctx.fillText(SERIES_TEXT, W / 2, y2 + m.h2 / 2);
-    var y3 = y2 + m.h2 + m.g23;
-    ctx.font = '400 ' + m.s3 + 'px ' + F_BODY;
-    ctx.fillStyle = theme.footSoft;
-    try { ctx.letterSpacing = '2.5px'; } catch (e) {}
-    ctx.fillText(COPYRIGHT_TEXT, W / 2, y3 + m.h3 / 2);
-    try { ctx.letterSpacing = '0px'; } catch (e) {}
+
+    // side lines
+    var lineY = yTitle + 2 * scale;
+    var lineW = Math.max(4, 5 * scale);
+    if (pal.line && left - 26 - 44 > 30) {
+      ctx.strokeStyle = pal.line;
+      ctx.lineWidth = lineW;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(46, lineY); ctx.lineTo(left - 20, lineY);
+      ctx.moveTo(left + total + 20, lineY); ctx.lineTo(W - 46, lineY);
+      ctx.stroke();
+    }
+
+    // subtitle
+    if (pal.textShadow) {
+      ctx.shadowColor = pal.textShadow;
+      ctx.shadowBlur = 9 * scale;
+      ctx.shadowOffsetY = 3 * scale;
+    }
+    ctx.font = '700 ' + sSub + 'px ' + F_FRED;
+    ctx.fillStyle = pal.sub;
+    ctx.fillText('Share Your Snack!', W / 2, ySub);
+
+    // title
+    ctx.font = '700 ' + sTitle + 'px ' + F_FRED;
+    ctx.fillStyle = pal.title;
+    if (pal.textShadow) {
+      ctx.shadowBlur = 12 * scale;
+      ctx.shadowOffsetY = 4 * scale;
+    }
+    ctx.fillText('KOREA SNACK TIME', W / 2, yTitle);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+
+    // approved faces (transparent PNG silhouettes, no white circle)
+    if (aMoari) {
+      var mw = sMoariH * moariAspect;
+      if (pal.textShadow) { ctx.shadowColor = 'rgba(255, 220, 160, 0.35)'; ctx.shadowBlur = 16; }
+      ctx.drawImage(aMoari, left, yTitle - sMoariH * 0.56, mw, sMoariH);
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+    }
+    if (aHee) {
+      var hw = sHeeH * heeAspect;
+      if (pal.textShadow) { ctx.shadowColor = 'rgba(255, 220, 160, 0.35)'; ctx.shadowBlur = 16; }
+      ctx.drawImage(aHee, left + total - hw, yTitle - sHeeH * 0.52, hw, sHeeH);
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+    }
     ctx.restore();
   }
 
-  function computeFooterMetrics(big) {
-    var s1 = big ? 36 : 30, s2 = big ? 26 : 22, s3 = big ? 23 : 20;
-    var h1 = s1 * 1.3, h2 = s2 * 1.3, h3 = s3 * 1.3;
-    var g12 = big ? 20 : 16, g23 = big ? 14 : 10;
-    return { s1: s1, s2: s2, s3: s3, h1: h1, h2: h2, h3: h3, g12: g12, g23: g23, blockH: h1 + g12 + h2 + g23 + h3 };
+  /* ------------------------------------------------------- drawing: footer */
+  function drawFooter(ctx, frame, W, H) {
+    var pal = frame.palette;
+    var lay = frame.layout[state.ratio];
+    var top = lay.footerTop * H;
+    var bandH = H - top;
+    var centerY = top + bandH * 0.5;
+
+    var artist = artistDisplay();
+    var showTags = state.stampOn;
+
+    var baseArtist = 34, baseTags = 50, baseHandles = 28, gapA = 14, gapH = 12;
+    var baseH = 0;
+    if (artist) baseH += baseArtist;
+    if (artist && showTags) baseH += gapA;
+    if (showTags) baseH += baseTags;
+    if (artist || showTags) baseH += gapH;
+    baseH += baseHandles;
+
+    var scale = clamp((bandH * 0.60) / Math.max(baseH, 1), 0.66, 1.05);
+    // keep the lines comfortably inside the width
+    var maxW = W * 0.88;
+    ctx.save();
+    if (showTags) {
+      var sT = baseTags * scale;
+      ctx.font = '700 ' + sT + 'px ' + F_FRED;
+      var tw = ctx.measureText(CARD_HASHTAGS).width;
+      if (tw > maxW) { var k = maxW / tw; scale *= k; }
+    }
+    var sA = baseArtist * scale, sT2 = baseTags * scale, sH = baseHandles * scale, gA = gapA * scale, gH = gapH * scale;
+    ctx.font = '700 ' + sH + 'px ' + F_FRED;
+    var hw = ctx.measureText(HANDLES_TEXT).width;
+    if (hw > maxW) { var k2 = maxW / hw; sH *= k2; }
+    if (artist) {
+      ctx.font = '700 ' + sA + 'px ' + F_FRED;
+      var aw = ctx.measureText('Colored by ' + artist).width;
+      if (aw > maxW) { var k3 = maxW / aw; sA *= k3; }
+    }
+
+    var total = 0;
+    if (artist) total += sA;
+    if (artist && showTags) total += gA;
+    if (showTags) total += sT2;
+    if (artist || showTags) total += gH;
+    total += sH;
+
+    var y = centerY - total / 2;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (artist) {
+      ctx.save();
+      if (pal.textShadow) { ctx.shadowColor = pal.textShadow; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; }
+      ctx.font = '700 ' + sA + 'px ' + F_FRED;
+      ctx.fillStyle = pal.artist;
+      ctx.fillText('Colored by ' + artist, W / 2, y + sA / 2);
+      ctx.restore();
+      y += sA + gA;
+    }
+
+    if (showTags) {
+      ctx.save();
+      if (pal.textShadow) { ctx.shadowColor = pal.textShadow; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; }
+      ctx.font = '700 ' + sT2 + 'px ' + F_FRED;
+      ctx.fillStyle = pal.hashtag;
+      ctx.fillText(CARD_HASHTAGS, W / 2, y + sT2 / 2 + 2);
+      ctx.restore();
+      y += sT2 + gH;
+    }
+
+    ctx.save();
+    if (pal.textShadow) { ctx.shadowColor = pal.textShadow; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; }
+    ctx.font = '700 ' + sH + 'px ' + F_FRED;
+    ctx.fillStyle = pal.handles;
+    ctx.fillText(HANDLES_TEXT, W / 2, y + sH / 2 + 1);
+    ctx.restore();
+
+    ctx.restore();
   }
 
-  /* ---------- Main render ---------- */
-  function renderCard() {
-    var canvas = els.canvas;
-    if (!canvas) return;
-    var ratio = RATIOS[state.ratio];
-    var W = ratio.w, H = ratio.h;
-    var big = state.ratio === '9:16';
-    if (canvas.width !== W) canvas.width = W;
-    if (canvas.height !== H) canvas.height = H;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  /* ------------------------------------------------------ drawing: stickers */
+  function drawStickers(ctx, W, H) {
+    state.stickers.forEach(function (st) {
+      var a = assets.stickers[st.id];
+      if (!a || !a.img) return;
+      var sw = st.scale * W, sh = sw * (a.h / a.w);
+      ctx.save();
+      ctx.translate(st.x * W, st.y * H);
+      ctx.rotate(st.rot * Math.PI / 180);
+      ctx.shadowColor = 'rgba(40, 18, 10, 0.18)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+      ctx.drawImage(a.img, -sw / 2, -sh / 2, sw, sh);
+      ctx.restore();
+    });
+  }
+
+  function stickerGeometry(st, W, H) {
+    var a = assets.stickers[st.id];
+    var aspect = a ? a.h / a.w : 1;
+    var sw = st.scale * W, sh = sw * aspect;
+    var cx = st.x * W, cy = st.y * H;
+    return { cx: cx, cy: cy, sw: sw, sh: sh, rot: st.rot * Math.PI / 180 };
+  }
+
+  function localToWorld(g, lx, ly) {
+    var c = Math.cos(g.rot), s = Math.sin(g.rot);
+    return { x: g.cx + lx * c - ly * s, y: g.cy + lx * s + ly * c };
+  }
+  function worldToLocal(g, px, py) {
+    var c = Math.cos(-g.rot), s = Math.sin(-g.rot);
+    var dx = px - g.cx, dy = py - g.cy;
+    return { x: dx * c - dy * s, y: dx * s + dy * c };
+  }
+
+  function handleGeometry(W, H) {
+    var st = selectedSticker();
+    if (!st) return null;
+    var g = stickerGeometry(st, W, H);
+    var R = Math.max(26, W * 0.032);
+    var del = localToWorld(g, g.sw / 2, -g.sh / 2);
+    var res = localToWorld(g, g.sw / 2, g.sh / 2);
+    return { g: g, del: del, res: res, R: R };
+  }
+
+  function drawSelectionOverlay(ctx, W, H) {
+    var hg = handleGeometry(W, H);
+    if (!hg) return;
+    var g = hg.g;
+    var corners = [
+      localToWorld(g, -g.sw / 2, -g.sh / 2), localToWorld(g, g.sw / 2, -g.sh / 2),
+      localToWorld(g, g.sw / 2, g.sh / 2), localToWorld(g, -g.sw / 2, g.sh / 2)
+    ];
+    var lw = Math.max(4, W * 0.0045);
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(corners[0].x, corners[0].y);
+    for (var i = 1; i < 4; i++) ctx.lineTo(corners[i].x, corners[i].y);
+    ctx.closePath();
+    ctx.lineWidth = lw + 3;
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    ctx.stroke();
+    ctx.setLineDash([lw * 3, lw * 2.4]);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = '#3F2A1E';
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // corner dots
+    corners.forEach(function (c) {
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, lw * 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFDF7';
+      ctx.fill();
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = '#3F2A1E';
+      ctx.stroke();
+    });
+
+    // delete handle (top-right)
+    ctx.beginPath();
+    ctx.arc(hg.del.x, hg.del.y, hg.R, 0, Math.PI * 2);
+    ctx.fillStyle = '#E4553A';
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = '#FFF8EC';
+    ctx.stroke();
+    ctx.lineWidth = lw * 1.15;
+    ctx.strokeStyle = '#FFF8EC';
+    ctx.lineCap = 'round';
+    var d = hg.R * 0.36;
+    ctx.beginPath();
+    ctx.moveTo(hg.del.x - d, hg.del.y - d); ctx.lineTo(hg.del.x + d, hg.del.y + d);
+    ctx.moveTo(hg.del.x + d, hg.del.y - d); ctx.lineTo(hg.del.x - d, hg.del.y + d);
+    ctx.stroke();
+
+    // resize handle (bottom-right)
+    ctx.beginPath();
+    ctx.arc(hg.res.x, hg.res.y, hg.R, 0, Math.PI * 2);
+    ctx.fillStyle = '#F7C63F';
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = '#3F2A1E';
+    ctx.stroke();
+    ctx.strokeStyle = '#3F2A1E';
+    ctx.lineWidth = lw * 1.05;
+    var e = hg.R * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(hg.res.x - e, hg.res.y - e * 0.2); ctx.lineTo(hg.res.x - e, hg.res.y - e); ctx.lineTo(hg.res.x - e * 0.2, hg.res.y - e);
+    ctx.moveTo(hg.res.x + e, hg.res.y + e * 0.2); ctx.lineTo(hg.res.x + e, hg.res.y + e); ctx.lineTo(hg.res.x + e * 0.2, hg.res.y + e);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------ draw whole card */
+  function drawCard(ctx, W, H, exportMode) {
+    var frame = currentFrame();
+    var lay = frame.layout[state.ratio];
+
+    ctx.save();
     ctx.clearRect(0, 0, W, H);
 
-    var theme = THEMES[state.theme];
-    drawBackground(ctx, theme, W, H, big);
-
-    var headerBottom = drawHeader(ctx, theme, W, big);
-
-    // Bottom stack: footer, hashtag stamp
-    var fm = computeFooterMetrics(big);
-    var bottomPad = big ? 58 : 38;
-    var footerTop = H - bottomPad - fm.blockH;
-    var stampOn = state.stampOn;
-    var stampH = big ? 92 : 76;
-    var gapStampFoot = big ? 28 : 18;
-    var gapFrameStamp = big ? 36 : 22;
-    var blockBottom = footerTop - gapStampFoot;
-    var stampTop = stampOn ? blockBottom - stampH : blockBottom;
-
-    var frameGapTop = big ? 36 : 22;
-    var frameY = headerBottom + frameGapTop;
-    var frameBottom = stampOn ? stampTop - gapFrameStamp : blockBottom;
-    var frameH = Math.floor(frameBottom - frameY);
-
-    var maxFrameW = W - SIDE_M * 2;
-    var framePad = big ? 30 : FRAME_PAD;
-    var imgPad = big ? 34 : IMG_PAD;
-    var artRef = state.image || assets.sample;
-
-    // Solve frame width: portrait artwork in 1:1 / 4:5 gets a snugger polaroid
-    var frameW = maxFrameW;
-    var lip = computeLip(ctx, frameW - framePad * 2, big);
-    if (!big && artRef && (artRef.w / artRef.h) < 0.98) {
-      for (var pass = 0; pass < 2; pass++) {
-        var paperHGuess = frameH - framePad - lip.lipH;
-        var artHGuess = paperHGuess - imgPad * 2;
-        var targetPaperW = Math.min(maxFrameW - framePad * 2, Math.max(600, artHGuess * (artRef.w / artRef.h) + imgPad * 2));
-        frameW = Math.round(targetPaperW + framePad * 2);
-        lip = computeLip(ctx, frameW - framePad * 2, big);
-      }
+    // 1. background illustration
+    var bg = assets.frames[lay.bg];
+    if (bg) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bg, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#F6EAD4';
+      ctx.fillRect(0, 0, W, H);
     }
 
-    var frameX = Math.round((W - frameW) / 2);
-    var paperX = frameX + framePad;
-    var paperW = frameW - framePad * 2;
-    var paperY = frameY + framePad;
-    var paperH = Math.max(120, frameH - framePad - lip.lipH);
-    var box = {
-      x: frameX, y: frameY, w: frameW, h: frameH,
-      pad: framePad, imgPad: imgPad, lipH: lip.lipH, lip: lip,
-      px: paperX, py: paperY, pw: paperW, ph: paperH,
-      paperBottom: paperY + paperH
-    };
-    drawFrame(ctx, theme, box, big);
+    // 2. user photo inside the frame's photo window
+    var win = currentWindow(state.ratio);
+    drawPhoto(ctx, win, exportMode);
+    drawCornerTabs(ctx, win, W);
 
-    if (stampOn) drawStamp(ctx, theme, W / 2, stampTop + stampH / 2, big);
+    // 3. optional food badge
+    drawFoodBadge(ctx, win, foodItem(), frame);
 
-    drawFooterBlock(ctx, theme, W, footerTop, fm);
+    // 4. brand header + footer
+    drawHeader(ctx, frame, W, H);
+    drawFooter(ctx, frame, W, H);
 
-    // Accessibility label
-    var food = foodItem();
-    var parts = [theme.name + ' frame', ratio.label + ' (' + W + ' by ' + H + ')'];
-    if (food) parts.push('#' + food.id + ' ' + food.ko + ' ' + food.en + ' badge');
-    parts.push(stampOn ? 'hashtag stamp on' : 'hashtag stamp off');
-    canvas.setAttribute('aria-label', (state.hasUpload ? 'Your share card: ' : 'Sample share card: ') + parts.join(', '));
-    canvas.dataset.theme = state.theme;
-    canvas.dataset.ratio = state.ratio;
+    // 5. user stickers
+    drawStickers(ctx, W, H);
+
+    // 6. editing overlay (never exported)
+    if (!exportMode) drawSelectionOverlay(ctx, W, H);
+
+    ctx.restore();
   }
 
   function scheduleRender() {
-    if (renderQueued) return;
-    renderQueued = true;
+    if (rafId) return;
     rafId = window.requestAnimationFrame(function () {
-      renderQueued = false;
-      renderCard();
+      rafId = 0;
+      renderNow();
     });
   }
+  function renderNow() {
+    var R = RATIOS[state.ratio];
+    if (els.canvas.width !== R.w) els.canvas.width = R.w;
+    if (els.canvas.height !== R.h) els.canvas.height = R.h;
+    drawCard(els.canvas.getContext('2d'), R.w, R.h, false);
+    window.__shareCardRenderCount = (window.__shareCardRenderCount || 0) + 1;
+  }
 
-  function flushRender() {
-    if (renderQueued) {
-      window.cancelAnimationFrame(rafId);
-      renderQueued = false;
+  function renderExportCanvas() {
+    var R = RATIOS[state.ratio];
+    var c = document.createElement('canvas');
+    c.width = R.w; c.height = R.h;
+    var ctx = c.getContext('2d');
+    drawCard(ctx, R.w, R.h, true);
+    return c;
+  }
+
+  /* -------------------------------------------------------------- UI sync */
+  function hasPhoto() { return !!(state.photo.img); }
+
+  function refreshPhotoControls() {
+    var on = hasPhoto();
+    [els.zoomRange, els.zoomIn, els.zoomOut, els.tiltRange, els.modeFill, els.modeFit,
+     els.rotLeft, els.rotRight, els.panUp, els.panDown, els.panLeft, els.panRight,
+     els.panCenter, els.photoReset].forEach(function (el) {
+      if (el) el.disabled = !on;
+    });
+    var p = state.photo;
+    els.zoomRange.value = Math.round(p.zoom * 100);
+    els.zoomValue.textContent = Math.round(p.zoom * 100) + '%';
+    els.tiltRange.value = p.tilt;
+    els.tiltValue.textContent = (p.tilt > 0 ? '+' : '') + p.tilt + '°';
+    els.modeFill.setAttribute('aria-pressed', String(p.mode === 'fill'));
+    els.modeFit.setAttribute('aria-pressed', String(p.mode === 'fit'));
+    els.photoState.textContent = on ? ('Editing · ' + (p.mode === 'fill' ? 'Fill (crop)' : 'Fit (whole photo)')) : 'Add a photo to start editing';
+  }
+
+  function refreshStickerToolbar() {
+    var st = selectedSticker();
+    if (!st) {
+      els.stickerToolbar.hidden = true;
+      return;
     }
-    renderCard();
+    var meta = stickerById[st.id];
+    els.stickerToolbar.hidden = false;
+    els.selStickerThumb.src = meta.src;
+    els.selStickerThumb.alt = meta.label;
+    els.selStickerName.textContent = meta.label;
+    els.stickerSize.value = Math.round(st.scale * 100);
+    els.stickerSizeValue.textContent = Math.round(st.scale * 100) + '%';
+    els.stickerRotate.value = Math.round(st.rot);
+    els.stickerRotateValue.textContent = Math.round(st.rot) + '°';
+    var idx = stickerIndex(st.uid);
+    els.stickerBack.disabled = idx <= 0;
+    els.stickerFront.disabled = idx >= state.stickers.length - 1;
   }
 
-  /* ======================================================================
-     UI state
-     ====================================================================== */
-  function updateUi() {
-    var ratio = RATIOS[state.ratio];
-    var theme = THEMES[state.theme];
-    var uploaded = state.hasUpload;
+  function refreshUI() {
+    // frame buttons
+    Array.prototype.forEach.call(document.querySelectorAll('.frame-btn'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-frame') === state.frame));
+    });
+    // ratio buttons
+    Array.prototype.forEach.call(document.querySelectorAll('.ratio-btn'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-ratio') === state.ratio));
+    });
+    // canvas attributes
+    var R = RATIOS[state.ratio];
+    if (els.canvas.width !== R.w) els.canvas.width = R.w;
+    if (els.canvas.height !== R.h) els.canvas.height = R.h;
+    els.canvas.setAttribute('aria-label', 'Share card preview — ' + currentFrame().name + ' frame, ' + R.short + ' ' + R.name);
+    els.downloadSub.textContent = R.w + ' × ' + R.h + ' · PNG';
 
-    els.previewBadge.textContent = uploaded ? 'Ready to share' : 'Sample preview';
-    els.previewBadge.classList.toggle('is-ready', uploaded);
-    els.previewNote.textContent = uploaded
-      ? ratio.w + ' × ' + ratio.h + 'px PNG · ' + theme.name + ' · ' + ratio.label + (state.stampOn ? ' · hashtag stamp on' : ' · hashtag stamp off')
-      : 'Sample preview · Upload your colored page to make it yours.';
-    els.downloadSub.textContent = ratio.w + ' × ' + ratio.h + ' · PNG';
+    // upload state
+    var on = hasPhoto();
+    els.dropzoneEmpty.hidden = on;
+    els.dropzoneFile.hidden = !on;
+    els.previewBadge.textContent = on ? 'Live preview' : 'Frame preview';
+    els.previewNote.textContent = on
+      ? 'Preview matches your download exactly — ' + R.w + ' × ' + R.h + ' PNG.'
+      : 'Preview matches your download exactly — ' + R.w + ' × ' + R.h + ' PNG.';
+    if (on) {
+      els.uploadFilename.textContent = state.photo.name;
+      els.uploadFilename.title = state.photo.name;
+      if (els.uploadThumb.getAttribute('data-src') !== state.uploadUrl) {
+        els.uploadThumb.src = state.uploadUrl;
+        els.uploadThumb.setAttribute('data-src', state.uploadUrl);
+      }
+    }
+    els.uploadThumb.alt = on ? ('Uploaded photo: ' + state.photo.name) : '';
 
-    [els.btnDownload, els.btnCopy, els.btnShare].forEach(function (b) { b.disabled = !uploaded; });
-    els.actionsHint.hidden = uploaded;
+    // actions
+    [els.btnDownload, els.btnCopy, els.btnShare].forEach(function (b) { b.disabled = !on; });
+    els.actionsHint.textContent = on
+      ? 'Your card is ready — download the PNG, copy the caption, or share it.'
+      : 'Add a photo to unlock these buttons — the frame preview is just a preview until then.';
 
-    var cap = buildCaption();
-    if (els.captionPreview.value !== cap) els.captionPreview.value = cap;
+    // edit controls
+    els.editPanel.classList.toggle('is-disabled', !on);
+    refreshPhotoControls();
+    refreshStickerToolbar();
+
+    // sticker count + tabs
+    var n = state.stickers.length;
+    els.stickerCount.textContent = n + ' on card';
+    Array.prototype.forEach.call(document.querySelectorAll('.sticker-tab'), function (t) {
+      t.setAttribute('aria-selected', String(t.getAttribute('data-cat') === state.activeCat));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.sticker-btn'), function (b) {
+      b.hidden = b.getAttribute('data-cat') !== state.activeCat;
+    });
+
+    // caption
+    els.captionPreview.value = buildCaption();
     autosizeCaption();
-
-    els.themeBtns.forEach(function (b) {
-      b.setAttribute('aria-pressed', b.dataset.theme === state.theme ? 'true' : 'false');
-    });
-    els.ratioBtns.forEach(function (b) {
-      b.setAttribute('aria-pressed', b.dataset.ratio === state.ratio ? 'true' : 'false');
-    });
-
-    els.previewCard.dataset.theme = state.theme;
-    els.previewCard.dataset.ratio = state.ratio;
-    els.previewCard.classList.toggle('is-ready', uploaded);
-  }
-
-  function refresh() {
-    updateUi();
-    scheduleRender();
   }
 
   function autosizeCaption() {
     var ta = els.captionPreview;
     if (!ta) return;
     ta.style.height = 'auto';
-    var h = Math.max(148, ta.scrollHeight + 4);
-    ta.style.height = h + 'px';
+    ta.style.height = Math.min(420, Math.max(110, ta.scrollHeight + 6)) + 'px';
   }
 
-  /* ======================================================================
-     Toast / status
-     ====================================================================== */
+  function refresh() {
+    refreshUI();
+    renderNow();
+  }
+
+  /* ------------------------------------------------------------- captions */
+  function buildCaption() {
+    var frame = currentFrame();
+    var food = foodItem();
+    var artist = artistDisplay();
+    var lines = [];
+    var lead = 'Share Your Snack! 🍙 ';
+    if (food) {
+      lead += 'My Korea Snack Time page #' + food.id + ' ' + food.ko + ' (' + food.en + ') is dressed up in the ' + frame.name + ' frame — freshly colored!';
+    } else {
+      lead += 'I just dressed up my colored Korea Snack Time page in the ' + frame.name + ' frame!';
+    }
+    lines.push(lead);
+    lines.push((artist ? 'Colored by ' + artist + ' ' : 'Colored ') + 'with moari & heeheemon — coloring is my favorite snack break. What\'s your favorite Korean snack? 🖍️✨');
+    lines.push(HASHTAG_LINE);
+    return lines.join('\n');
+  }
+
+  /* ---------------------------------------------------------- UI builders */
+  function buildFrameButtons() {
+    var grid = els.frameGrid;
+    grid.innerHTML = '';
+    FRAME_REGISTRY.forEach(function (f) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'frame-btn';
+      btn.setAttribute('data-frame', f.id);
+      btn.setAttribute('aria-pressed', String(f.id === state.frame));
+      btn.setAttribute('aria-label', f.name + ' photo frame — ' + f.tagline);
+      btn.innerHTML =
+        '<span class="frame-thumb-wrap">' +
+          '<img src="' + f.thumb + '" alt="" width="360" height="450" loading="lazy">' +
+          '<span class="frame-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span>' +
+        '</span>' +
+        '<span class="frame-name">' + f.name + '</span>' +
+        '<span class="frame-sub">' + f.tagline + '</span>';
+      btn.addEventListener('click', function () {
+        if (state.frame === f.id) return;
+        state.frame = f.id;
+        if (hasPhoto() && !state.photo.modeTouched) {
+          state.photo.mode = f.defaultMode || 'fill';
+          state.photo.panX = 0;
+          state.photo.panY = 0;
+        }
+        clampPan();
+        refresh();
+        showToast(f.name + ' frame selected.');
+      });
+      grid.appendChild(btn);
+    });
+    // seasonal roadmap note
+    var pills = SEASONAL_ROADMAP.map(function (s) { return '<span class="season-pill">' + s.name + '</span>'; }).join('');
+    els.seasonalNote.innerHTML = '<strong>More seasonal frames on the way:</strong><span class="seasonal-list">' + pills + '</span>';
+  }
+
+  function buildStickerGrid() {
+    var grid = els.stickerGrid;
+    grid.innerHTML = '';
+    STICKERS.forEach(function (s) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sticker-btn';
+      btn.setAttribute('data-sticker', s.id);
+      btn.setAttribute('data-cat', s.cat);
+      btn.setAttribute('aria-label', 'Add ' + s.label + ' sticker');
+      btn.hidden = s.cat !== state.activeCat;
+      btn.innerHTML = '<img src="' + s.src + '" alt="" loading="lazy"><span>' + s.label + '</span>';
+      btn.addEventListener('click', function () { addSticker(s.id); });
+      grid.appendChild(btn);
+    });
+  }
+
+  function populateFoodOptions() {
+    DATA.forEach(function (it) {
+      var opt = document.createElement('option');
+      opt.value = it.id;
+      opt.textContent = '#' + it.id + ' ' + it.ko + ' — ' + it.en;
+      els.foodSelect.appendChild(opt);
+    });
+  }
+
+  /* ------------------------------------------------------------- stickers */
+  function addSticker(id) {
+    var meta = stickerById[id];
+    if (!meta) return;
+    var n = state.stickers.length;
+    var off = ((n % 4) - 1.5) * 0.05;
+    var st = { uid: ++uidSeq, id: id, x: clamp(0.5 + off, 0.12, 0.88), y: clamp(0.5 + off * 0.8, 0.12, 0.88), scale: meta.defaultScale, rot: 0 };
+    state.stickers.push(st);
+    state.selected = st.uid;
+    refreshUI();
+    renderNow();
+    showToast(meta.label + ' added — drag it to move, pull the yellow corner to resize.');
+  }
+
+  function deleteSticker(uid) {
+    var idx = stickerIndex(uid);
+    if (idx < 0) return;
+    var meta = stickerById[state.stickers[idx].id];
+    state.stickers.splice(idx, 1);
+    if (state.selected === uid) state.selected = null;
+    refreshUI();
+    renderNow();
+    showToast((meta ? meta.label : 'Sticker') + ' removed.');
+  }
+
+  function selectSticker(uid) {
+    state.selected = uid;
+    refreshStickerToolbar();
+    renderNow();
+  }
+
+  /* ------------------------------------------------------------ toast / err */
   function showToast(msg, ms) {
-    if (!els.toast) return;
     els.toast.textContent = msg;
-    els.toast.classList.add('is-visible');
+    els.toast.classList.add('is-on');
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function () {
-      els.toast.classList.remove('is-visible');
-    }, ms || 2800);
+    toastTimer = window.setTimeout(function () { els.toast.classList.remove('is-on'); }, ms || 2600);
   }
-
-  /* ======================================================================
-     Upload handling (local only — nothing is sent anywhere)
-     ====================================================================== */
   function showUploadError(msg) {
     els.uploadError.textContent = msg;
     els.uploadError.hidden = false;
@@ -864,64 +1030,47 @@
     els.uploadError.textContent = '';
   }
 
+  /* ----------------------------------------------------------- file upload */
   function handleFile(file) {
-    hideUploadError();
     if (!file) return;
-    if (!file.type || file.type.indexOf('image/') !== 0) {
-      showUploadError('That file isn’t an image. Please choose a JPG, PNG, or WEBP photo of your colored page.');
+    if (!/^image\//.test(file.type || '')) {
+      showUploadError('That file is not an image. Please choose a JPG, PNG or WEBP photo.');
       return;
     }
     var url = URL.createObjectURL(file);
     var img = new Image();
-    img.decoding = 'async';
     img.onload = function () {
-      if (!img.naturalWidth || !img.naturalHeight) {
-        URL.revokeObjectURL(url);
-        showUploadError('We couldn’t open that image. Please try a different JPG, PNG, or WEBP photo.');
-        return;
-      }
       if (state.uploadUrl) URL.revokeObjectURL(state.uploadUrl);
       state.uploadUrl = url;
-      state.image = { source: img, w: img.naturalWidth, h: img.naturalHeight };
-      state.hasUpload = true;
-      state.uploadName = file.name || 'colored-page.png';
-
-      els.thumb.src = url;
-      els.thumb.hidden = false;
-      els.uploadFilename.textContent = state.uploadName;
-      els.dropzone.classList.add('has-file');
-      els.dropzoneEmpty.hidden = true;
-      els.dropzoneFile.hidden = false;
-      els.shareTip.hidden = true;
-
-      refresh();
-      showToast('Your colored page is ready! Pick a frame and share your snack.');
+      state.photo.img = img;
+      state.photo.name = file.name || 'my-photo.png';
+      state.photo.zoom = 1;
+      state.photo.rot = 0;
+      state.photo.tilt = 0;
+      state.photo.panX = 0;
+      state.photo.panY = 0;
+      state.photo.mode = currentFrame().defaultMode || 'fill';
+      state.photo.modeTouched = false;
+      hideUploadError();
+      state.selected = null;
+      refreshUI();
+      renderNow();
+      if (window.innerWidth < 980) {
+        els.previewCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      showToast('Photo ready — drag on the card to move it.');
     };
     img.onerror = function () {
       URL.revokeObjectURL(url);
-      showUploadError('We couldn’t open that image. Please try a different JPG, PNG, or WEBP photo (on iPhone, export HEIC photos as JPG first).');
+      showUploadError('We could not open that image. Please try a different JPG, PNG or WEBP file.');
     };
     img.src = url;
   }
 
-  /* ======================================================================
-     Export / copy / share
-     ====================================================================== */
+  /* --------------------------------------------------------------- export */
   function exportFilename() {
-    return state.foodId ? 'korea-snack-time-share-' + state.foodId + '.png' : 'korea-snack-time-share.png';
-  }
-
-  function canvasToBlob() {
-    return new Promise(function (resolve, reject) {
-      try {
-        els.canvas.toBlob(function (blob) {
-          if (blob) resolve(blob);
-          else reject(new Error('export failed'));
-        }, 'image/png');
-      } catch (e) {
-        reject(e);
-      }
-    });
+    var food = foodItem();
+    return 'korea-snack-time-' + state.frame + (food ? '-' + food.id : '') + '.png';
   }
 
   function downloadBlob(blob, filename) {
@@ -932,320 +1081,657 @@
     a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();
-    a.remove();
-    window.setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    document.body.removeChild(a);
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
 
   function legacyCopy(text) {
-    try {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '0';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      ta.setSelectionRange(0, text.length);
-      var ok = false;
-      try { ok = document.execCommand && document.execCommand('copy'); } catch (e2) { ok = false; }
-      document.body.removeChild(ta);
-      return !!ok;
-    } catch (e) {
-      return false;
-    }
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
   }
 
   function copyText(text) {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      return navigator.clipboard.writeText(text).then(
-        function () { return true; },
-        function () { return legacyCopy(text); }
-      );
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
     }
     return Promise.resolve(legacyCopy(text));
   }
 
   function selectCaptionPreview() {
     var ta = els.captionPreview;
-    ta.classList.add('is-selected');
-    try { ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { ta.scrollIntoView(); }
-    try { ta.focus({ preventScroll: true }); } catch (e2) { ta.focus(); }
+    ta.focus();
     ta.select();
-    try { ta.setSelectionRange(0, ta.value.length); } catch (e3) {}
-    window.setTimeout(function () { ta.classList.remove('is-selected'); }, 3200);
+    ta.classList.add('is-selected');
+    window.setTimeout(function () { ta.classList.remove('is-selected'); }, 2800);
   }
 
   function flashCopied() {
-    els.copyLabel.textContent = 'Copied!';
-    els.btnCopy.classList.add('is-copied');
+    var label = els.btnCopyLabel;
+    label.textContent = 'Copied!';
     window.clearTimeout(copyResetTimer);
-    copyResetTimer = window.setTimeout(function () {
-      els.copyLabel.textContent = 'Copy Caption & Hashtags';
-      els.btnCopy.classList.remove('is-copied');
-    }, 1900);
+    copyResetTimer = window.setTimeout(function () { label.textContent = 'Copy Caption & Hashtags'; }, 1900);
+  }
+
+  /* ------------------------------------------- completion screen (6 themes) */
+  function readLastCompletionTheme() {
+    if (lastCompletionThemeId && completionThemeMap[lastCompletionThemeId]) return lastCompletionThemeId;
+    try {
+      var v = window.localStorage.getItem(COMPLETION_STORAGE_KEY);
+      if (v && completionThemeMap[v]) lastCompletionThemeId = v;
+    } catch (e) { /* storage blocked — memory copy still prevents repeats */ }
+    return lastCompletionThemeId;
+  }
+  function pickCompletionTheme() {
+    var last = readLastCompletionTheme();
+    var pool = COMPLETION_THEMES.filter(function (t) { return t.id !== last; });
+    if (!pool.length) pool = COMPLETION_THEMES.slice();
+    var theme = pool[Math.floor(Math.random() * pool.length)];
+    if (!theme) theme = COMPLETION_THEMES[0];
+    lastCompletionThemeId = theme.id;
+    try { window.localStorage.setItem(COMPLETION_STORAGE_KEY, theme.id); } catch (e) { /* memory copy still holds */ }
+    return theme;
+  }
+  function applyCompletionTheme(theme) {
+    var c = theme.colors;
+    var card = els.completionCard;
+    if (!card || !theme) return;
+    card.setAttribute('data-theme', theme.id);
+    var vars = {
+      '--c-bg': c.bg, '--c-border': c.border, '--c-accent': c.accent, '--c-title': c.title,
+      '--c-label': c.label, '--c-ink': c.ink, '--c-slogan': c.slogan,
+      '--c-btn-bg': c.btnBg, '--c-btn-border': c.btnBorder, '--c-btn-text': c.btnText,
+      '--c-btn-rim': c.btnRim || c.btnBg, '--c-btn-inline': c.btnInline || c.btnBorder,
+      '--c-btn-shelf': c.btnShelf || c.btnBorder,
+      '--c-sec-bg': c.secondaryBg, '--c-sec-border': c.secondaryBorder, '--c-sec-text': c.secondaryText
+    };
+    Object.keys(vars).forEach(function (k) { card.style.setProperty(k, vars[k]); });
+    if (c.btnWell) card.style.setProperty('--c-btn-well', c.btnWell); else card.style.removeProperty('--c-btn-well');
+    var art = els.completionArt;
+    if (art) {
+      if (art.getAttribute('src') !== theme.src) art.src = theme.src;
+      art.alt = theme.alt;
+      art.width = theme.w;
+      art.height = theme.h;
+    }
+    /* left icons of the two buttons, cut out from the design sheet (transparent WebP) */
+    var bs = theme.buttons && theme.buttons.save;
+    var bm = theme.buttons && theme.buttons.make;
+    if (bs) {
+      if (els.completionSaveIcon) {
+        if (els.completionSaveIcon.getAttribute('src') !== bs.src) els.completionSaveIcon.src = bs.src;
+        els.completionSaveIcon.width = bs.w; els.completionSaveIcon.height = bs.h;
+      }
+      card.style.setProperty('--save-iw', bs.w);
+      card.style.setProperty('--save-ih', bs.h);
+    }
+    if (bm) {
+      if (els.completionMakeIcon) {
+        if (els.completionMakeIcon.getAttribute('src') !== bm.src) els.completionMakeIcon.src = bm.src;
+        els.completionMakeIcon.width = bm.w; els.completionMakeIcon.height = bm.h;
+      }
+      card.style.setProperty('--make-iw', bm.w);
+      card.style.setProperty('--make-ih', bm.h);
+    }
+    state.completionTheme = theme.id;
+  }
+  /* Opens the "Snack Captured!" screen. Only ever called after the PNG export
+     really succeeded (blob created + download triggered) with a loaded photo. */
+  function openCompletion(canvas, filename) {
+    if (!hasPhoto() || !canvas) return false;
+    lastExport = { canvas: canvas, filename: filename };
+    applyCompletionTheme(pickCompletionTheme());
+    els.completionModal.hidden = false;
+    document.body.classList.add('modal-open');
+    document.body.style.overflow = 'hidden';
+    try { els.completionSave.focus({ preventScroll: true }); } catch (e) { els.completionSave.focus(); }
+    return true;
+  }
+  function closeCompletion(skipFocus) {
+    els.completionModal.hidden = true;
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    if (skipFocus) return;
+    if (hasPhoto()) {
+      els.btnDownload.focus();
+    } else if (els.dropzone) {
+      try { els.dropzone.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+  function onCompletionSave() {
+    if (!hasPhoto()) { closeCompletion(true); return; }
+    var canvas;
+    try {
+      canvas = renderExportCanvas();
+    } catch (e) {
+      showToast('Could not create the image. Please try again.');
+      return;
+    }
+    var filename = (lastExport && lastExport.filename) || exportFilename();
+    canvas.toBlob(function (blob) {
+      if (!blob) {
+        showToast('Could not create the image. Please try again.');
+        return;
+      }
+      downloadBlob(blob, filename);
+      lastExport = { canvas: canvas, filename: filename };
+      showToast('Card saved as ' + filename);
+    }, 'image/png');
+  }
+  /* "Make another": close the completion screen, clear the finished card's
+     photo + stickers + edits (frame, size, name and page stay) and guide the
+     user straight to the upload box for the next photo. */
+  function resetForNewPhoto() {
+    if (state.uploadUrl) { try { URL.revokeObjectURL(state.uploadUrl); } catch (e) {} }
+    state.uploadUrl = null;
+    state.photo = { img: null, name: '', zoom: 1, rot: 0, tilt: 0, panX: 0, panY: 0, mode: currentFrame().defaultMode || 'fill', modeTouched: false };
+    state.stickers = [];
+    state.selected = null;
+    lastExport = null;
+    hideUploadError();
+    els.fileInput.value = '';
+    els.dropzone.classList.remove('is-dragover');
+    refresh();
+    var card = els.uploadCard;
+    if (card) {
+      card.classList.remove('is-prompt');
+      void card.offsetWidth;
+      card.classList.add('is-prompt');
+      window.setTimeout(function () { card.classList.remove('is-prompt'); }, 2400);
+      try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
+    }
+    try { els.dropzone.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function onCompletionMakeAnother() {
+    closeCompletion(true);
+    resetForNewPhoto();
+    showToast('Ready for a new photo — choose an image to make another card.');
   }
 
   function onDownloadClick() {
-    if (!state.hasUpload) return;
-    flushRender();
-    var name = exportFilename();
-    canvasToBlob().then(function (blob) {
-      downloadBlob(blob, name);
-      showToast('Saved ' + name + ' — ready to post!');
-    }).catch(function () {
-      showToast('Sorry, the PNG couldn’t be created. Please try again.');
-    });
+    if (!hasPhoto()) return;
+    var canvas;
+    try {
+      canvas = renderExportCanvas();
+    } catch (e) {
+      showToast('Could not create the image. Please try again.');
+      return;
+    }
+    var filename = exportFilename();
+    try {
+      canvas.toBlob(function (blob) {
+        if (!blob) {
+          showToast('Could not create the image. Please try again.');
+          return;
+        }
+        try {
+          downloadBlob(blob, filename);
+        } catch (e) {
+          showToast('Could not save the file. Please try again.');
+          return;
+        }
+        openCompletion(canvas, filename);
+      }, 'image/png');
+    } catch (e) {
+      showToast('Could not create the image. Please try again.');
+    }
   }
 
   function onCopyClick() {
-    if (!state.hasUpload) return;
-    var text = els.captionPreview.value || buildCaption();
+    var text = buildCaption();
     copyText(text).then(function (ok) {
       if (ok) {
         flashCopied();
-        showToast('Caption & hashtags copied! Paste it with your PNG.');
+        showToast('Caption & hashtags copied!');
       } else {
         selectCaptionPreview();
-        showToast('Copy isn’t available here — we selected the caption for you. Press Ctrl+C or long-press to copy.');
+        showToast('Press and hold the caption box to copy it.');
       }
     });
   }
 
-  function desktopFallback(blob, filename, text) {
-    return copyText(text).then(function (copied) {
-      downloadBlob(blob, filename);
-      if (copied) flashCopied();
+  function desktopFallback(canvas, filename, text) {
+    var hint = 'Sharing is not available in this browser — your PNG was downloaded and the caption copied. Paste both into Instagram, TikTok or X.';
+    canvas.toBlob(function (blob) {
+      if (blob) downloadBlob(blob, filename);
       els.shareTip.hidden = false;
-      if (copied) {
-        els.shareTip.innerHTML = '<strong>This browser can’t open a share sheet, so we got you ready to post:</strong> your PNG (<code>' + escapeHtml(filename) + '</code>) is saved and the caption + hashtags are copied. Open Instagram, TikTok, or X and paste it in!';
-        showToast('PNG saved + caption copied — paste into your favorite app!');
-      } else {
-        els.shareTip.innerHTML = '<strong>This browser can’t open a share sheet, so your PNG (<code>' + escapeHtml(filename) + '</code>) is saved.</strong> We couldn’t copy the caption automatically, so it’s selected below — press Ctrl+C (or long-press → Copy) and paste it into Instagram, TikTok, or X.';
-        selectCaptionPreview();
-        showToast('PNG saved — your caption is selected to copy.');
-      }
-    });
+      els.shareTip.textContent = hint;
+      copyText(text).then(function (ok) {
+        if (ok) flashCopied(); else selectCaptionPreview();
+        showToast('PNG downloaded & caption copied.');
+      });
+    }, 'image/png');
   }
 
   function onShareClick() {
-    if (!state.hasUpload) return;
-    flushRender();
+    if (!hasPhoto()) return;
+    var canvas = renderExportCanvas();
+    var filename = exportFilename();
+    var text = buildCaption();
     els.shareTip.hidden = true;
-    canvasToBlob().then(function (blob) {
-      var filename = exportFilename();
-      var text = els.captionPreview.value || buildCaption();
-      var file;
-      try {
-        file = new File([blob], filename, { type: 'image/png' });
-      } catch (e) {
-        return desktopFallback(blob, filename, text);
-      }
-      var canNative = false;
-      try {
-        canNative = typeof navigator.share === 'function' &&
-          typeof navigator.canShare === 'function' &&
-          navigator.canShare({ files: [file] }) === true;
-      } catch (e2) {
-        canNative = false;
-      }
-      if (canNative) {
+    var canFileShare = typeof navigator.canShare === 'function' && typeof File === 'function' && typeof navigator.share === 'function';
+    if (canFileShare) {
+      canvas.toBlob(function (blob) {
+        if (!blob) { desktopFallback(canvas, filename, text); return; }
+        var file;
+        try { file = new File([blob], filename, { type: 'image/png' }); } catch (e) { file = null; }
+        if (!file || !navigator.canShare({ files: [file] })) {
+          desktopFallback(canvas, filename, text);
+          return;
+        }
         navigator.share({ files: [file], title: SHARE_TITLE, text: text }).then(function () {
-          showToast('Thanks for sharing your snack!');
+          showToast('Shared!');
         }, function (err) {
-          if (err && err.name === 'AbortError') {
-            showToast('Sharing cancelled — your card is still here when you’re ready.');
-          } else {
-            desktopFallback(blob, filename, text);
-          }
+          if (err && err.name === 'AbortError') return;
+          desktopFallback(canvas, filename, text);
         });
-      } else {
-        desktopFallback(blob, filename, text);
-      }
-    }).catch(function () {
-      showToast('Sorry, the card couldn’t be created. Please try again.');
-    });
+      }, 'image/png');
+    } else {
+      desktopFallback(canvas, filename, text);
+    }
   }
 
-  /* ======================================================================
-     Init
-     ====================================================================== */
-  function cacheEls() {
-    els = {
-      canvas: $('card-canvas'),
-      previewCard: $('preview-card'),
-      previewBadge: $('preview-badge'),
-      previewNote: $('preview-note'),
-      dropzone: $('dropzone'),
-      dropzoneEmpty: $('dropzone-empty'),
-      dropzoneFile: $('dropzone-file'),
-      fileInput: $('file-input'),
-      uploadThumb: $('upload-thumb'),
-      uploadFilename: $('upload-filename'),
-      uploadError: $('upload-error'),
-      foodSelect: $('food-select'),
-      artistInput: $('artist-input'),
-      hashtagToggle: $('hashtag-toggle'),
-      btnDownload: $('btn-download'),
-      btnCopy: $('btn-copy'),
-      btnCopyLabel: $('btn-copy-label'),
-      btnShare: $('btn-share'),
-      downloadSub: $('download-sub'),
-      actionsHint: $('actions-hint'),
-      shareTip: $('share-tip'),
-      captionPreview: $('caption-preview'),
-      toast: $('toast'),
-      themeBtns: Array.prototype.slice.call(document.querySelectorAll('.theme-btn')),
-      ratioBtns: Array.prototype.slice.call(document.querySelectorAll('.ratio-btn'))
+  /* ------------------------------------------------------------ canvas ptr */
+  function canvasPoint(e) {
+    var rect = els.canvas.getBoundingClientRect();
+    var R = RATIOS[state.ratio];
+    return {
+      x: (e.clientX - rect.left) / rect.width * R.w,
+      y: (e.clientY - rect.top) / rect.height * R.h
     };
-    els.copyLabel = els.btnCopyLabel;
-    els.thumb = els.uploadThumb;
-    els.captionPreview.style.overflow = 'hidden';
-    els.captionPreview.style.resize = 'none';
   }
 
-  function populateFoodOptions() {
-    var sel = els.foodSelect;
-    DATA.forEach(function (it) {
-      var opt = document.createElement('option');
-      opt.value = it.id;
-      opt.textContent = '#' + it.id + ' ' + it.ko + ' · ' + it.en;
-      sel.appendChild(opt);
-    });
+  function hitTestSticker(pt) {
+    var R = RATIOS[state.ratio];
+    for (var i = state.stickers.length - 1; i >= 0; i--) {
+      var st = state.stickers[i];
+      var g = stickerGeometry(st, R.w, R.h);
+      var l = worldToLocal(g, pt.x, pt.y);
+      var pad = Math.max(10, R.w * 0.012);
+      if (Math.abs(l.x) <= g.sw / 2 + pad && Math.abs(l.y) <= g.sh / 2 + pad) return st;
+    }
+    return null;
   }
 
-  function loadImage(src) {
-    return new Promise(function (resolve) {
-      var img = new Image();
-      img.onload = function () {
-        resolve({ source: img, w: img.naturalWidth, h: img.naturalHeight });
-      };
-      img.onerror = function () { resolve(null); };
-      img.src = src;
+  function onPointerDown(e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    var R = RATIOS[state.ratio];
+    var pt = canvasPoint(e);
+
+    // selected sticker handles first
+    var hg = handleGeometry(R.w, R.h);
+    if (hg) {
+      var dd = Math.hypot(pt.x - hg.del.x, pt.y - hg.del.y);
+      if (dd <= hg.R * 1.25) { deleteSticker(state.selected); return; }
+      var dr = Math.hypot(pt.x - hg.res.x, pt.y - hg.res.y);
+      if (dr <= hg.R * 1.25) {
+        var st0 = selectedSticker();
+        var centerDist = Math.max(12, Math.hypot(pt.x - hg.g.cx, pt.y - hg.g.cy));
+        drag = { type: 'resize', uid: st0.uid, startDist: centerDist, startScale: st0.scale };
+        elCap(e);
+        els.canvas.classList.add('is-dragging');
+        return;
+      }
+    }
+
+    var hit = hitTestSticker(pt);
+    if (hit) {
+      selectSticker(hit.uid);
+      var g = stickerGeometry(hit, R.w, R.h);
+      drag = { type: 'move', uid: hit.uid, dx: pt.x - g.cx, dy: pt.y - g.cy };
+      elCap(e);
+      els.canvas.classList.add('is-dragging');
+      return;
+    }
+
+    if (state.selected != null) {
+      state.selected = null;
+      refreshStickerToolbar();
+      renderNow();
+    }
+    if (hasPhoto()) {
+      drag = { type: 'pan', startX: pt.x, startY: pt.y, panX: state.photo.panX, panY: state.photo.panY };
+      elCap(e);
+      els.canvas.classList.add('is-dragging');
+    }
+  }
+
+  function elCap(e) {
+    try { els.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+
+  function onPointerMove(e) {
+    var R = RATIOS[state.ratio];
+    if (!drag) {
+      // hover affordance
+      var pt0 = canvasPoint(e);
+      var hg = handleGeometry(R.w, R.h);
+      var overHandle = false;
+      if (hg) {
+        overHandle = Math.hypot(pt0.x - hg.del.x, pt0.y - hg.del.y) <= hg.R * 1.25 ||
+                     Math.hypot(pt0.x - hg.res.x, pt0.y - hg.res.y) <= hg.R * 1.25;
+      }
+      els.canvas.classList.toggle('can-hover-sticker', overHandle || !!hitTestSticker(pt0));
+      return;
+    }
+    e.preventDefault();
+    var pt = canvasPoint(e);
+    if (drag.type === 'pan') {
+      state.photo.panX = drag.panX + (pt.x - drag.startX);
+      state.photo.panY = drag.panY + (pt.y - drag.startY);
+      clampPan();
+      scheduleRender();
+    } else if (drag.type === 'move') {
+      var st = state.stickers[stickerIndex(drag.uid)];
+      if (!st) return;
+      st.x = clamp((pt.x - drag.dx) / R.w, -0.05, 1.05);
+      st.y = clamp((pt.y - drag.dy) / R.h, -0.05, 1.05);
+      scheduleRender();
+    } else if (drag.type === 'resize') {
+      var st2 = state.stickers[stickerIndex(drag.uid)];
+      if (!st2) return;
+      var g = stickerGeometry(st2, R.w, R.h);
+      var dist = Math.max(8, Math.hypot(pt.x - g.cx, pt.y - g.cy));
+      st2.scale = clamp(drag.startScale * dist / drag.startDist, 0.05, 0.75);
+      els.stickerSize.value = Math.round(st2.scale * 100);
+      els.stickerSizeValue.textContent = Math.round(st2.scale * 100) + '%';
+      scheduleRender();
+    }
+  }
+
+  function onPointerUp(e) {
+    if (!drag) return;
+    drag = null;
+    els.canvas.classList.remove('is-dragging');
+    try { els.canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+    refreshStickerToolbar();
+    scheduleRender();
+  }
+
+  /* --------------------------------------------------------------- events */
+  function cacheEls() {
+    [
+      'card-canvas', 'preview-card', 'preview-badge', 'preview-note', 'canvas-hint', 'edit-panel', 'photo-state',
+      'zoom-range', 'zoom-in', 'zoom-out', 'zoom-value', 'tilt-range', 'tilt-value', 'mode-fill', 'mode-fit',
+      'rot-left', 'rot-right', 'pan-up', 'pan-down', 'pan-left', 'pan-right', 'pan-center', 'photo-reset',
+      'sticker-toolbar', 'sel-sticker-thumb', 'sel-sticker-name', 'sticker-delete', 'sticker-size', 'sticker-size-value',
+      'sticker-rotate', 'sticker-rotate-value', 'sticker-back', 'sticker-front', 'sticker-deselect', 'sticker-count',
+      'frames-card', 'frame-grid', 'seasonal-note', 'upload-card', 'dropzone', 'dropzone-empty', 'dropzone-file',
+      'upload-thumb', 'upload-filename', 'file-input', 'upload-error', 'artist-input', 'food-select', 'hashtag-toggle',
+      'stickers-card', 'sticker-grid', 'caption-preview', 'btn-download', 'btn-copy', 'btn-share', 'btn-copy-label',
+      'download-sub', 'actions-hint', 'share-tip', 'toast', 'completion-modal', 'completion-backdrop', 'completion-card',
+      'completion-x', 'completion-art', 'completion-title', 'completion-sub', 'completion-save', 'completion-make',
+      'completion-save-icon', 'completion-make-icon'
+    ].forEach(function (id) {
+      els[id.replace(/-([a-z])/g, function (m, c) { return c.toUpperCase(); })] = $(id);
     });
+    els.canvas = els.cardCanvas;
+    els.completionModal = els.completionModal || $('completion-modal');
   }
 
   function bindEvents() {
-    // Theme buttons
-    els.themeBtns.forEach(function (btn) {
+    // ratio
+    Array.prototype.forEach.call(document.querySelectorAll('.ratio-btn'), function (btn) {
       btn.addEventListener('click', function () {
-        if (state.theme === btn.dataset.theme) return;
-        state.theme = btn.dataset.theme;
-        els.shareTip.hidden = true;
+        var r = btn.getAttribute('data-ratio');
+        if (state.ratio === r) return;
+        state.ratio = r;
+        clampPan();
         refresh();
       });
     });
 
-    // Ratio buttons
-    els.ratioBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (state.ratio === btn.dataset.ratio) return;
-        state.ratio = btn.dataset.ratio;
-        refresh();
+    // photo editor
+    els.zoomRange.addEventListener('input', function () {
+      state.photo.zoom = clamp(parseInt(els.zoomRange.value, 10) / 100, 1, 3);
+      clampPan();
+      els.zoomValue.textContent = Math.round(state.photo.zoom * 100) + '%';
+      scheduleRender();
+    });
+    els.zoomIn.addEventListener('click', function () {
+      state.photo.zoom = clamp(Math.round((state.photo.zoom + 0.1) * 100) / 100, 1, 3);
+      clampPan(); refreshPhotoControls(); renderNow();
+    });
+    els.zoomOut.addEventListener('click', function () {
+      state.photo.zoom = clamp(Math.round((state.photo.zoom - 0.1) * 100) / 100, 1, 3);
+      clampPan(); refreshPhotoControls(); renderNow();
+    });
+    els.tiltRange.addEventListener('input', function () {
+      state.photo.tilt = clamp(parseInt(els.tiltRange.value, 10) || 0, -20, 20);
+      clampPan();
+      els.tiltValue.textContent = (state.photo.tilt > 0 ? '+' : '') + state.photo.tilt + '°';
+      scheduleRender();
+    });
+    [els.modeFill, els.modeFit].forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = b.getAttribute('data-mode');
+        if (state.photo.mode === m) return;
+        state.photo.mode = m;
+        state.photo.modeTouched = true;
+        clampPan();
+        refreshPhotoControls();
+        renderNow();
+      });
+    });
+    els.rotLeft.addEventListener('click', function () { state.photo.rot -= 90; clampPan(); refreshPhotoControls(); renderNow(); });
+    els.rotRight.addEventListener('click', function () { state.photo.rot += 90; clampPan(); refreshPhotoControls(); renderNow(); });
+    els.panUp.addEventListener('click', function () { nudgePan(0, -1); });
+    els.panDown.addEventListener('click', function () { nudgePan(0, 1); });
+    els.panLeft.addEventListener('click', function () { nudgePan(-1, 0); });
+    els.panRight.addEventListener('click', function () { nudgePan(1, 0); });
+    els.panCenter.addEventListener('click', function () { state.photo.panX = 0; state.photo.panY = 0; renderNow(); });
+    els.photoReset.addEventListener('click', function () {
+      state.photo.zoom = 1; state.photo.rot = 0; state.photo.tilt = 0; state.photo.panX = 0; state.photo.panY = 0;
+      state.photo.mode = currentFrame().defaultMode || 'fill'; state.photo.modeTouched = false;
+      refreshPhotoControls(); renderNow(); showToast('Photo edits reset.');
+    });
+
+    // sticker toolbar
+    els.stickerSize.addEventListener('input', function () {
+      var st = selectedSticker(); if (!st) return;
+      st.scale = clamp(parseInt(els.stickerSize.value, 10) / 100, 0.05, 0.75);
+      els.stickerSizeValue.textContent = Math.round(st.scale * 100) + '%';
+      scheduleRender();
+    });
+    els.stickerRotate.addEventListener('input', function () {
+      var st = selectedSticker(); if (!st) return;
+      st.rot = parseInt(els.stickerRotate.value, 10) || 0;
+      els.stickerRotateValue.textContent = Math.round(st.rot) + '°';
+      scheduleRender();
+    });
+    els.stickerDelete.addEventListener('click', function () { if (state.selected != null) deleteSticker(state.selected); });
+    els.stickerDeselect.addEventListener('click', function () { selectSticker(null); });
+    els.stickerBack.addEventListener('click', function () {
+      var i = stickerIndex(state.selected); if (i <= 0) return;
+      var st = state.stickers.splice(i, 1)[0];
+      state.stickers.unshift(st);
+      refreshStickerToolbar(); renderNow();
+    });
+    els.stickerFront.addEventListener('click', function () {
+      var i = stickerIndex(state.selected); if (i < 0 || i >= state.stickers.length - 1) return;
+      var st = state.stickers.splice(i, 1)[0];
+      state.stickers.push(st);
+      refreshStickerToolbar(); renderNow();
+    });
+
+    // sticker tabs
+    Array.prototype.forEach.call(document.querySelectorAll('.sticker-tab'), function (tab) {
+      tab.addEventListener('click', function () {
+        state.activeCat = tab.getAttribute('data-cat');
+        refreshUI();
       });
     });
 
-    // Food select
-    els.foodSelect.addEventListener('change', function () {
-      state.foodId = els.foodSelect.value || '';
-      refresh();
-    });
+    // details
+    els.foodSelect.addEventListener('change', function () { state.foodId = els.foodSelect.value; refresh(); });
+    els.artistInput.addEventListener('input', function () { state.artist = els.artistInput.value; refresh(); });
+    els.hashtagToggle.addEventListener('change', function () { state.stampOn = els.hashtagToggle.checked; refresh(); });
 
-    // Artist input
-    els.artistInput.addEventListener('input', function () {
-      state.artist = els.artistInput.value;
-      refresh();
-    });
-
-    // Hashtag stamp toggle
-    els.hashtagToggle.addEventListener('change', function () {
-      state.stampOn = !!els.hashtagToggle.checked;
-      refresh();
-    });
-
-    // Upload: file input
+    // upload
     els.fileInput.addEventListener('change', function () {
-      var files = els.fileInput.files;
-      if (files && files.length) handleFile(files[0]);
+      var f = els.fileInput.files && els.fileInput.files[0];
+      handleFile(f);
       els.fileInput.value = '';
     });
-
-    // Upload: keyboard access on the dropzone label
     els.dropzone.addEventListener('keydown', function (e) {
-      if (e.target !== els.dropzone) return;
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-        e.preventDefault();
-        els.fileInput.click();
-      }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); els.fileInput.click(); }
     });
-
-    // Upload: drag & drop
-    var dz = els.dropzone;
     ['dragenter', 'dragover'].forEach(function (evt) {
-      dz.addEventListener(evt, function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        dz.classList.add('is-dragover');
-      });
+      els.dropzone.addEventListener(evt, function (e) { e.preventDefault(); els.dropzone.classList.add('is-dragover'); });
     });
-    dz.addEventListener('dragleave', function (e) {
+    els.dropzone.addEventListener('dragleave', function () { els.dropzone.classList.remove('is-dragover'); });
+    els.dropzone.addEventListener('drop', function (e) {
       e.preventDefault();
-      if (!dz.contains(e.relatedTarget)) dz.classList.remove('is-dragover');
+      els.dropzone.classList.remove('is-dragover');
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      handleFile(f);
     });
-    dz.addEventListener('drop', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      dz.classList.remove('is-dragover');
-      var dt = e.dataTransfer;
-      if (dt && dt.files && dt.files.length) handleFile(dt.files[0]);
-    });
-    // Prevent the browser from opening a dropped file elsewhere on the page
     window.addEventListener('dragover', function (e) { e.preventDefault(); });
     window.addEventListener('drop', function (e) { e.preventDefault(); });
 
-    // Actions
+    // canvas pointer
+    els.canvas.addEventListener('pointerdown', onPointerDown);
+    els.canvas.addEventListener('pointermove', onPointerMove);
+    els.canvas.addEventListener('pointerup', onPointerUp);
+    els.canvas.addEventListener('pointercancel', onPointerUp);
+    els.canvas.addEventListener('pointerleave', function () { els.canvas.classList.remove('can-hover-sticker'); });
+
+    // keyboard shortcuts on canvas / page
+    document.addEventListener('keydown', function (e) {
+      var tag = (e.target && e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.key === 'Escape') {
+        if (!els.completionModal.hidden) { closeCompletion(); return; }
+        if (state.selected != null) selectSticker(null);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected != null) {
+        e.preventDefault();
+        deleteSticker(state.selected);
+      }
+    });
+
+    // actions
     els.btnDownload.addEventListener('click', onDownloadClick);
     els.btnCopy.addEventListener('click', onCopyClick);
     els.btnShare.addEventListener('click', onShareClick);
+
+    // completion screen
+    els.completionX.addEventListener('click', function () { closeCompletion(); });
+    els.completionBackdrop.addEventListener('click', function () { closeCompletion(); });
+    els.completionSave.addEventListener('click', onCompletionSave);
+    els.completionMake.addEventListener('click', onCompletionMakeAnother);
+  }
+
+  function nudgePan(dx, dy) {
+    if (!hasPhoto()) return;
+    var step = 42;
+    state.photo.panX += dx * step;
+    state.photo.panY += dy * step;
+    clampPan();
+    renderNow();
+  }
+
+  /* ------------------------------------------------------------ asset load */
+  function loadImage(src) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
   }
 
   function loadFonts() {
     if (!document.fonts || typeof document.fonts.load !== 'function') return Promise.resolve();
     var loads = [];
     try {
-      loads.push(document.fonts.load('400 40px "Jua"', 'KOREA SNACK TIME Share Your Snack! with moari & heeheemon 떡볶이'));
-      loads.push(document.fonts.load('400 24px "Gowun Dodum"', 'with moari & heeheemon Colored by @hanna_test © HANNA SONG 2026'));
-      loads.push(document.fonts.load('700 30px "Fredoka"', '#KoreaSnackTime #moari #heeheemon @moaristory @heeheemonstory 0123456789'));
-    } catch (e) {}
+      loads.push(document.fonts.load('400 40px "Jua"', '떡볶이 김밥 모아리 희희몬'));
+      loads.push(document.fonts.load('400 24px "Gowun Dodum"', 'Colored by moari heeheemon Tteokbokki'));
+      loads.push(document.fonts.load('700 30px "Fredoka"', '#KoreaSnackTime #moari #heeheemon KOREA SNACK TIME Share Your Snack! @moaristory · @heeheemonstory 0123456789'));
+    } catch (e) { /* ignore */ }
     return Promise.all(loads.map(function (p) { return p.catch(function () {}); }))
       .then(function () { return document.fonts.ready; })
       .catch(function () {});
   }
 
+  function loadAssets() {
+    var frameJobs = [];
+    FRAME_REGISTRY.forEach(function (f) {
+      RATIO_ORDER.forEach(function (rk) {
+        var src = f.layout[rk].bg;
+        frameJobs.push(loadImage(src).then(function (img) { if (img) assets.frames[src] = img; }));
+      });
+    });
+    var stickerJobs = STICKERS.map(function (s) {
+      return loadImage(s.src).then(function (img) {
+        if (img) assets.stickers[s.id] = { img: img, w: img.naturalWidth, h: img.naturalHeight };
+      });
+    });
+    var completionJobs = COMPLETION_THEMES.map(function (t) {
+      return loadImage(t.src).then(function (img) { if (img) assets.completion[t.id] = img; });
+    });
+    COMPLETION_THEMES.forEach(function (t) {
+      if (t.buttons && t.buttons.save) completionJobs.push(loadImage(t.buttons.save.src));
+      if (t.buttons && t.buttons.make) completionJobs.push(loadImage(t.buttons.make.src));
+    });
+    return Promise.all(frameJobs.concat(stickerJobs, completionJobs, [
+      loadImage('./assets/brand/moari-face.png').then(function (img) { assets.brand.moari = img; }),
+      loadImage('./assets/brand/heeheemon-face.png').then(function (img) { assets.brand.heeheemon = img; })
+    ]));
+  }
+
+  /* ------------------------------------------------------------------ init */
   function init() {
     cacheEls();
+    buildFrameButtons();
+    buildStickerGrid();
     populateFoodOptions();
     bindEvents();
-    // Draw the sample card as soon as fonts + assets are ready.
-    Promise.all([
-      loadFonts(),
-      loadImage(BRAND_SRC.moari),
-      loadImage(BRAND_SRC.heeheemon),
-      loadImage(SAMPLE_SRC)
-    ]).then(function (res) {
-      assets.moari = res[1];
-      assets.heeheemon = res[2];
-      assets.sample = res[3];
+    refreshUI();
+    renderNow();
+
+    Promise.all([loadFonts(), loadAssets()]).then(function () {
       fontsReady = true;
-      refresh();
-      document.documentElement.classList.add('is-ready');
+      refreshUI();
+      renderNow();
+      window.__shareCardMaker.ready = true;
+      document.body.setAttribute('data-share-card-ready', 'true');
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  // small debug / verification surface (read-only helpers)
+  window.__shareCardMaker = {
+    ready: false,
+    state: state,
+    frames: FRAME_REGISTRY,
+    stickers: STICKERS,
+    seasonal: SEASONAL_ROADMAP,
+    ratios: RATIOS,
+    render: function () { renderNow(); },
+    exportCanvas: renderExportCanvas,
+    exportDataURL: function () { return renderExportCanvas().toDataURL('image/png'); },
+    windowRect: function (rk) { return currentWindow(rk || state.ratio); },
+    completionThemes: COMPLETION_THEMES,
+    completionTheme: function () { return state.completionTheme; },
+    lastCompletionThemeId: function () { return lastCompletionThemeId; },
+    showCompletionTheme: function (themeId) {
+      // verification / preview helper: shows the completion screen in a chosen theme (needs a loaded photo)
+      if (!hasPhoto() || !completionThemeMap[themeId]) return false;
+      applyCompletionTheme(completionThemeMap[themeId]);
+      els.completionModal.hidden = false;
+      document.body.classList.add('modal-open');
+      document.body.style.overflow = 'hidden';
+      return true;
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', init);
 })();

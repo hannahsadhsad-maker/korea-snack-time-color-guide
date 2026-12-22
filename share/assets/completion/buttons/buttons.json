@@ -1,0 +1,113 @@
+{
+  "scale": 2,
+  "icons": {
+    "tteokbokki-party-save": {
+      "theme": "tteokbokki-party",
+      "file": "./assets/completion/buttons/tteokbokki-party-save.webp",
+      "w": 90,
+      "h": 52,
+      "px": 180,
+      "py": 104,
+      "source": "1000062828-be64438b931c4ee5924e0a69c52015f9.jpg"
+    },
+    "tteokbokki-party-make": {
+      "theme": "tteokbokki-party",
+      "file": "./assets/completion/buttons/tteokbokki-party-make.webp",
+      "w": 108,
+      "h": 43,
+      "px": 216,
+      "py": 86,
+      "source": "1000062828-be64438b931c4ee5924e0a69c52015f9.jpg"
+    },
+    "gimbap-picnic-save": {
+      "theme": "gimbap-picnic",
+      "file": "./assets/completion/buttons/gimbap-picnic-save.webp",
+      "w": 83,
+      "h": 50,
+      "px": 166,
+      "py": 100,
+      "source": "1000062829-dae372f675954c409a2dc362d6c5425c.jpg"
+    },
+    "gimbap-picnic-make": {
+      "theme": "gimbap-picnic",
+      "file": "./assets/completion/buttons/gimbap-picnic-make.webp",
+      "w": 97,
+      "h": 62,
+      "px": 194,
+      "py": 124,
+      "source": "1000062829-dae372f675954c409a2dc362d6c5425c.jpg"
+    },
+    "bungeoppang-cheers-save": {
+      "theme": "bungeoppang-cheers",
+      "file": "./assets/completion/buttons/bungeoppang-cheers-save.webp",
+      "w": 86,
+      "h": 49,
+      "px": 172,
+      "py": 98,
+      "source": "1000062830-12109af83e054859b6835f6f5ecf2556.jpg"
+    },
+    "bungeoppang-cheers-make": {
+      "theme": "bungeoppang-cheers",
+      "file": "./assets/completion/buttons/bungeoppang-cheers-make.webp",
+      "w": 78,
+      "h": 45,
+      "px": 156,
+      "py": 90,
+      "source": "1000062830-12109af83e054859b6835f6f5ecf2556.jpg"
+    },
+    "mango-bingsu-date-save": {
+      "theme": "mango-bingsu-date",
+      "file": "./assets/completion/buttons/mango-bingsu-date-save.webp",
+      "w": 92,
+      "h": 84,
+      "px": 184,
+      "py": 168,
+      "source": "1000062831-c599dbdf697f476a8f4c034b2a5d1772.jpg"
+    },
+    "mango-bingsu-date-make": {
+      "theme": "mango-bingsu-date",
+      "file": "./assets/completion/buttons/mango-bingsu-date-make.webp",
+      "w": 106,
+      "h": 52,
+      "px": 212,
+      "py": 104,
+      "source": "1000062831-c599dbdf697f476a8f4c034b2a5d1772.jpg"
+    },
+    "happy-kfood-tray-save": {
+      "theme": "happy-kfood-tray",
+      "file": "./assets/completion/buttons/happy-kfood-tray-save.webp",
+      "w": 125,
+      "h": 68,
+      "px": 250,
+      "py": 136,
+      "source": "1000062832-f39eebbce9fc4f9c8873a5f0245cb81f.jpg"
+    },
+    "happy-kfood-tray-make": {
+      "theme": "happy-kfood-tray",
+      "file": "./assets/completion/buttons/happy-kfood-tray-make.webp",
+      "w": 80,
+      "h": 45,
+      "px": 160,
+      "py": 90,
+      "source": "1000062832-f39eebbce9fc4f9c8873a5f0245cb81f.jpg"
+    },
+    "snack-photo-time-save": {
+      "theme": "snack-photo-time",
+      "file": "./assets/completion/buttons/snack-photo-time-save.webp",
+      "w": 96,
+      "h": 75,
+      "px": 192,
+      "py": 150,
+      "source": "1000062833-7e2672b28ee84dec91e1ce05506ed64e.jpg"
+    },
+    "snack-photo-time-make": {
+      "theme": "snack-photo-time",
+      "file": "./assets/completion/buttons/snack-photo-time-make.webp",
+      "w": 88,
+      "h": 74,
+      "px": 176,
+      "py": 148,
+      "source": "1000062833-7e2672b28ee84dec91e1ce05506ed64e.jpg"
+    }
+  }
+}
