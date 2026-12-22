@@ -415,6 +415,27 @@
     </section>
   </div>
 
+  <!-- In-app browser fallback: KakaoTalk / Instagram / LINE etc. block blob: downloads -->
+  <div class="modal saveimg-modal" id="saveimg-modal" hidden>
+    <div class="modal-backdrop" id="saveimg-backdrop"></div>
+    <section class="saveimg-card" id="saveimg-card" role="dialog" aria-modal="true" aria-labelledby="saveimg-title" aria-describedby="saveimg-sub">
+      <button type="button" class="saveimg-x" id="saveimg-x" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+      <p class="saveimg-label">KOREA SNACK TIME</p>
+      <h2 class="saveimg-title" id="saveimg-title">Save Your Snack Card</h2>
+      <p class="saveimg-sub" id="saveimg-sub">In-app browsers can block direct downloads. Press and hold the image below to save it to your photos.</p>
+      <div class="saveimg-frame">
+        <img class="saveimg-img" id="saveimg-img" alt="Your Share Your Snack card — press and hold to save" width="1080" height="1350" draggable="false">
+      </div>
+      <div class="saveimg-actions">
+        <a class="saveimg-btn saveimg-btn--primary" id="saveimg-open" href="#" rel="noopener" hidden>Open in Browser</a>
+        <button type="button" class="saveimg-btn saveimg-btn--secondary" id="saveimg-share" hidden>Share / Save Image</button>
+      </div>
+      <p class="saveimg-note">After saving, close this window and tap “Copy Caption &amp; Hashtags” for your post.</p>
+    </section>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <noscript>

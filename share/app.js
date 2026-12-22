@@ -195,6 +195,7 @@
   var lastExport = null;
   var fontsReady = false;
   var lastCompletionThemeId = null;   // memory copy of the last shown completion theme (never repeat)
+  var saveFallbackFile = null;        // PNG File for "Share / Save Image" inside the in-app fallback modal
 
   /* ------------------------------------------------------------- helpers */
   function $(id) { return document.getElementById(id); }
@@ -1085,6 +1086,133 @@
     window.setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
 
+  /* ------------------------------------------- in-app browser detection
+     KakaoTalk, Instagram, Facebook, NAVER, LINE, Threads, Daum and Snapchat
+     in-app WebViews reject <a download href="blob:..."> (KakaoTalk Android
+     answers with its native toast "지원하지 않는 파일 형식입니다.").
+     Normal browsers (Chrome, Safari, Firefox, Edge, desktop) keep the exact
+     same blob download + "Snack Captured!" flow as before. */
+  var IN_APP_BROWSERS = [
+    { test: /KAKAOTALK/i, name: 'KakaoTalk', kakao: true },
+    { test: /Instagram/i, name: 'Instagram' },
+    { test: /Threads/i, name: 'Threads' },
+    { test: /FBAN|FBAV/i, name: 'Facebook' },
+    { test: /NAVER/i, name: 'NAVER' },
+    { test: /Line\//i, name: 'LINE' },
+    { test: /DaumApps/i, name: 'Daum' },
+    { test: /Snapchat/i, name: 'Snapchat' }
+  ];
+  function detectInAppBrowser() {
+    var ua = '';
+    try { ua = navigator.userAgent || ''; } catch (e) { ua = ''; }
+    for (var i = 0; i < IN_APP_BROWSERS.length; i++) {
+      if (IN_APP_BROWSERS[i].test.test(ua)) {
+        return { isInApp: true, isKakao: !!IN_APP_BROWSERS[i].kakao, name: IN_APP_BROWSERS[i].name };
+      }
+    }
+    return { isInApp: false, isKakao: false, name: '' };
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    var parts = String(dataUrl).split(',');
+    var mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/png';
+    var bin = window.atob(parts[1] || '');
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  }
+
+  /* In-app fallback ("Save Your Snack Card"): NO blob: download is attempted.
+     The exact exported canvas is shown as a PNG data URL so the user can press
+     and hold the image to save it to their photos. KakaoTalk also gets
+     "Open in Browser"; browsers that can share files get "Share / Save Image". */
+  function openSaveFallback(canvas, filename) {
+    if (!hasPhoto() || !canvas || !els.saveimgModal) return false;
+    var dataUrl;
+    try {
+      dataUrl = canvas.toDataURL('image/png');
+    } catch (e) {
+      showToast('Could not create the image. Please try again.');
+      return false;
+    }
+    if (!dataUrl || dataUrl.indexOf('data:image/png') !== 0) {
+      showToast('Could not create the image. Please try again.');
+      return false;
+    }
+    var info = detectInAppBrowser();
+    lastExport = { canvas: canvas, filename: filename };
+    saveFallbackFile = null;
+    if (els.completionModal && !els.completionModal.hidden) els.completionModal.hidden = true;
+    els.saveimgImg.src = dataUrl;
+    els.saveimgImg.setAttribute('width', String(canvas.width));
+    els.saveimgImg.setAttribute('height', String(canvas.height));
+    els.saveimgImg.alt = 'Your Share Your Snack card (' + canvas.width + ' × ' + canvas.height + ') — press and hold to save';
+    if (els.saveimgOpen) {
+      if (info.isKakao) {
+        els.saveimgOpen.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(window.location.href);
+        els.saveimgOpen.hidden = false;
+      } else {
+        els.saveimgOpen.hidden = true;
+        els.saveimgOpen.removeAttribute('href');
+      }
+    }
+    if (els.saveimgShare) {
+      var file = null;
+      try {
+        if (typeof File === 'function') file = new File([dataUrlToBlob(dataUrl)], filename, { type: 'image/png' });
+      } catch (e) { file = null; }
+      var canShareFile = false;
+      if (file && typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+        try { canShareFile = !!navigator.canShare({ files: [file] }); } catch (e) { canShareFile = false; }
+      }
+      saveFallbackFile = canShareFile ? file : null;
+      els.saveimgShare.hidden = !canShareFile;
+    }
+    els.saveimgModal.hidden = false;
+    document.body.classList.add('modal-open');
+    document.body.style.overflow = 'hidden';
+    try {
+      var focusEl = (els.saveimgOpen && !els.saveimgOpen.hidden) ? els.saveimgOpen
+        : ((els.saveimgShare && !els.saveimgShare.hidden) ? els.saveimgShare : els.saveimgX);
+      focusEl.focus({ preventScroll: true });
+    } catch (e) {}
+    return true;
+  }
+
+  function closeSaveFallback(skipFocus) {
+    if (!els.saveimgModal || els.saveimgModal.hidden) return;
+    els.saveimgModal.hidden = true;
+    saveFallbackFile = null;
+    if (els.saveimgImg) els.saveimgImg.removeAttribute('src');
+    if (els.completionModal && !els.completionModal.hidden) return;
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    if (skipFocus) return;
+    if (hasPhoto()) {
+      els.btnDownload.focus();
+    } else if (els.dropzone) {
+      try { els.dropzone.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+
+  function onSaveFallbackShare() {
+    if (!saveFallbackFile) return;
+    try {
+      var p = navigator.share({ files: [saveFallbackFile], title: SHARE_TITLE, text: buildCaption() });
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          showToast('Shared!');
+        }, function (err) {
+          if (err && err.name === 'AbortError') return;
+          showToast('Sharing is not available — press and hold the image to save it.');
+        });
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      showToast('Sharing is not available — press and hold the image to save it.');
+    }
+  }
+
   function legacyCopy(text) {
     var ta = document.createElement('textarea');
     ta.value = text;
@@ -1217,6 +1345,10 @@
       return;
     }
     var filename = (lastExport && lastExport.filename) || exportFilename();
+    if (detectInAppBrowser().isInApp) {
+      openSaveFallback(canvas, filename);
+      return;
+    }
     canvas.toBlob(function (blob) {
       if (!blob) {
         showToast('Could not create the image. Please try again.');
@@ -1267,6 +1399,12 @@
       return;
     }
     var filename = exportFilename();
+    if (detectInAppBrowser().isInApp) {
+      /* In-app WebViews reject blob: downloads — show the press-and-hold modal
+         directly instead of "Snack Captured!" (whose Save button would fail). */
+      openSaveFallback(canvas, filename);
+      return;
+    }
     try {
       canvas.toBlob(function (blob) {
         if (!blob) {
@@ -1312,31 +1450,46 @@
     }, 'image/png');
   }
 
+  /* In-app browsers cannot fall back to a blob download — open the save modal
+     and copy the caption instead. */
+  function inAppShareFallback(canvas, filename, text) {
+    openSaveFallback(canvas, filename);
+    copyText(text).then(function (ok) {
+      if (ok) flashCopied(); else selectCaptionPreview();
+      showToast('Press and hold the image to save it — caption copied.');
+    });
+  }
+
   function onShareClick() {
     if (!hasPhoto()) return;
     var canvas = renderExportCanvas();
     var filename = exportFilename();
     var text = buildCaption();
+    var inApp = detectInAppBrowser().isInApp;
+    var noFileShare = function () {
+      if (inApp) inAppShareFallback(canvas, filename, text);
+      else desktopFallback(canvas, filename, text);
+    };
     els.shareTip.hidden = true;
     var canFileShare = typeof navigator.canShare === 'function' && typeof File === 'function' && typeof navigator.share === 'function';
     if (canFileShare) {
       canvas.toBlob(function (blob) {
-        if (!blob) { desktopFallback(canvas, filename, text); return; }
+        if (!blob) { noFileShare(); return; }
         var file;
         try { file = new File([blob], filename, { type: 'image/png' }); } catch (e) { file = null; }
         if (!file || !navigator.canShare({ files: [file] })) {
-          desktopFallback(canvas, filename, text);
+          noFileShare();
           return;
         }
         navigator.share({ files: [file], title: SHARE_TITLE, text: text }).then(function () {
           showToast('Shared!');
         }, function (err) {
           if (err && err.name === 'AbortError') return;
-          desktopFallback(canvas, filename, text);
+          noFileShare();
         });
       }, 'image/png');
     } else {
-      desktopFallback(canvas, filename, text);
+      noFileShare();
     }
   }
 
@@ -1470,7 +1623,8 @@
       'stickers-card', 'sticker-grid', 'caption-preview', 'btn-download', 'btn-copy', 'btn-share', 'btn-copy-label',
       'download-sub', 'actions-hint', 'share-tip', 'toast', 'completion-modal', 'completion-backdrop', 'completion-card',
       'completion-x', 'completion-art', 'completion-title', 'completion-sub', 'completion-save', 'completion-make',
-      'completion-save-icon', 'completion-make-icon'
+      'completion-save-icon', 'completion-make-icon',
+      'saveimg-modal', 'saveimg-backdrop', 'saveimg-x', 'saveimg-img', 'saveimg-open', 'saveimg-share'
     ].forEach(function (id) {
       els[id.replace(/-([a-z])/g, function (m, c) { return c.toUpperCase(); })] = $(id);
     });
@@ -1610,6 +1764,7 @@
       var tag = (e.target && e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if (e.key === 'Escape') {
+        if (els.saveimgModal && !els.saveimgModal.hidden) { closeSaveFallback(); return; }
         if (!els.completionModal.hidden) { closeCompletion(); return; }
         if (state.selected != null) selectSticker(null);
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected != null) {
@@ -1628,6 +1783,13 @@
     els.completionBackdrop.addEventListener('click', function () { closeCompletion(); });
     els.completionSave.addEventListener('click', onCompletionSave);
     els.completionMake.addEventListener('click', onCompletionMakeAnother);
+
+    // in-app browser save fallback
+    if (els.saveimgModal) {
+      els.saveimgX.addEventListener('click', function () { closeSaveFallback(); });
+      els.saveimgBackdrop.addEventListener('click', function () { closeSaveFallback(); });
+      els.saveimgShare.addEventListener('click', onSaveFallbackShare);
+    }
   }
 
   function nudgePan(dx, dy) {
