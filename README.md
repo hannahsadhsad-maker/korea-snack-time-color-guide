@@ -16,6 +16,7 @@
 | `assets/brand/brand-duo.png` | 상단 `My Korea Time` 좌측 브랜드 아이콘(모아리+희희몬 얼굴 나란히, v5 굵은 선 버전) 투명 PNG 1241×624 |
 | `assets/illustrations/01.webp`–`50.webp` | 웹용 일러스트 800×510 WebP(투명 배경, 50장) |
 | `assets/photos/01.webp`–`50.webp` | 웹용 실제 사진 800×800 WebP(50장) |
+| `assets/shop/` | `Shop the Collection` 상품 카드 4종 커버 썸네일 — `shop-paperback`·`shop-classroom`·`shop-palette`·`shop-digital` 각 `.webp`(q82)·`.jpg`(q79–80) 640×640, `<picture>`로 WebP 우선·JPG 폴백 |
 | `assets/fonts/` | Jua · Gowun Dodum 한글/영문 서브셋 WOFF + OFL 라이선스 |
 | `downloads/Korea_Snack_Time_Color_Reference_Guide.pdf` | 인쇄용 7쪽 US Letter PDF (3.9 MB) |
 
