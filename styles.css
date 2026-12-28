@@ -576,6 +576,7 @@ a {
 .shop-card-book { --card-accent: var(--accent-strong); --card-tint: #FBE1D4; }
 .shop-card-classroom { --card-accent: #1F6A5E; --card-tint: #D9EEE8; }
 .shop-card-palette { --card-accent: #8A5A06; --card-tint: #FBE9BE; }
+.shop-card-digital { --card-accent: #2F5D8C; --card-tint: #DCE9F5; }
 
 .shop-card:hover {
   transform: translateY(-2px);
@@ -623,6 +624,13 @@ a {
   line-height: 1.25;
   color: var(--text-strong);
   white-space: nowrap;
+}
+
+.shop-card-price-note {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .shop-card-title {
@@ -695,7 +703,7 @@ a {
   }
 }
 
-/* full 3-up tiles only where each card has room for the whole title */
+/* full 2x2 tiles only where each card has room for the whole title */
 @media (min-width: 980px) {
   .shop-panel {
     padding: 20px 22px 22px;
@@ -707,7 +715,7 @@ a {
     font-size: 1.62rem;
   }
   .shop-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
   .shop-card {
