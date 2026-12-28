@@ -497,6 +497,240 @@ a {
   }
 }
 
+/* ---------- 4b. Shop the Collection (cross-sell CTA) ---------- */
+.shop {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--pad-x) 18px;
+}
+
+.shop-panel {
+  background: #F9EAD8;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 14px;
+}
+
+.shop-head {
+  padding: 2px 4px 10px;
+}
+
+.shop-kicker {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  color: var(--accent-strong);
+}
+
+.shop-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  color: var(--text-strong);
+}
+
+.shop-sub {
+  display: none; /* hidden on phones to keep the guide close to the top */
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.shop-card {
+  --card-accent: var(--accent-strong);
+  --card-tint: #FBE1D4;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--text-strong);
+  text-decoration: none;
+  overflow: hidden;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.shop-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--card-accent);
+}
+.shop-card-book { --card-accent: var(--accent-strong); --card-tint: #FBE1D4; }
+.shop-card-classroom { --card-accent: #1F6A5E; --card-tint: #D9EEE8; }
+.shop-card-palette { --card-accent: #8A5A06; --card-tint: #FBE9BE; }
+
+.shop-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--card-accent);
+  box-shadow: 0 5px 0 rgba(63, 42, 30, 0.14);
+}
+.shop-card:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.shop-card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.shop-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.shop-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.shop-card-tag {
+  display: inline-block;
+  padding: 2px 9px 3px;
+  border-radius: var(--radius-pill);
+  background: var(--card-tint);
+  color: var(--card-accent);
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.shop-card-price {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+
+.shop-card-title {
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  line-height: 1.24;
+  color: var(--text-strong);
+}
+
+.shop-card-meta {
+  display: none; /* shown from 980px where the cards become full tiles */
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.shop-card-cta {
+  display: none; /* shown from 980px */
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  line-height: 1.2;
+  color: var(--card-accent);
+}
+
+.shop-card-go {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--card-tint);
+  color: var(--card-accent);
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.shop-card-go svg {
+  width: 17px;
+  height: 17px;
+}
+.shop-card:hover .shop-card-go {
+  background: var(--card-accent);
+  color: #FFFFFF;
+  transform: translateX(2px);
+}
+
+@media (min-width: 640px) {
+  .shop-sub {
+    display: block;
+  }
+  .shop-panel {
+    padding: 16px 18px 18px;
+  }
+  .shop-card {
+    padding: 14px 16px 14px 19px;
+    gap: 12px;
+  }
+  .shop-card-title {
+    font-size: 1.14rem;
+  }
+  .shop-card-go {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (min-width: 760px) {
+  .shop {
+    padding-bottom: 22px;
+  }
+}
+
+/* full 3-up tiles only where each card has room for the whole title */
+@media (min-width: 980px) {
+  .shop-panel {
+    padding: 20px 22px 22px;
+  }
+  .shop-head {
+    padding-bottom: 14px;
+  }
+  .shop-title {
+    font-size: 1.62rem;
+  }
+  .shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .shop-card {
+    align-items: stretch;
+    padding: 15px 16px 15px 19px;
+  }
+  .shop-card-body {
+    gap: 5px;
+  }
+  .shop-card-meta,
+  .shop-card-cta {
+    display: block;
+  }
+  .shop-card-cta {
+    margin-top: auto;
+  }
+  .shop-card-go {
+    align-self: center;
+    width: 36px;
+    height: 36px;
+  }
+}
+
 /* ---------- 5. Browse: search + view + categories ---------- */
 .browse {
   max-width: var(--content-max);
@@ -924,6 +1158,57 @@ a {
   line-height: 1;
   letter-spacing: 0.32em;
   color: var(--highlight);
+}
+
+/* footer cross-sell banner (mirrors the top Shop the Collection cards) */
+.footer-shop {
+  max-width: 720px;
+  margin: 0 auto 26px;
+}
+.footer-shop-title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  color: #FFF8EC;
+}
+.footer-shop-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.footer-shop-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(251, 243, 228, 0.36);
+  color: #FFF8EC;
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  line-height: 1.2;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.footer-shop-link:hover {
+  background: var(--highlight);
+  border-color: var(--highlight);
+  color: #3A2416;
+}
+.footer-shop-link:focus-visible {
+  outline: 3px solid var(--highlight);
+  outline-offset: 3px;
+}
+.footer-shop-price {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  opacity: 0.86;
+  white-space: nowrap;
 }
 
 .footer-follow-title {
